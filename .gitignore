@@ -1,0 +1,4 @@
+# test results written by scripts/ci/test.sh
+/test-results/
+# local build output
+/factory-lens
