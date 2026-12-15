@@ -1,0 +1,514 @@
+{
+  "report_version": 1,
+  "run": {
+    "inputs": {
+      "measurement": {
+        "path": "measurement.json",
+        "schema_version": "1"
+      },
+      "ledger": {
+        "path": "ledger.yaml",
+        "schema_version": "1"
+      },
+      "escalations": {
+        "path": "escalations.yaml",
+        "schema_version": "1"
+      },
+      "improvements": {
+        "path": "improvements.yaml",
+        "schema_version": "1"
+      },
+      "factory_history": {
+        "path": "factory-repository"
+      }
+    },
+    "counting_rules_version": "example-1",
+    "thresholds": {
+      "unclassified_ratio": 0.2,
+      "min_tasks_per_side": 5
+    },
+    "period": {
+      "start": "2026-01-01T00:00:00Z"
+    },
+    "observed_as_of": "2026-03-31T00:00:00Z"
+  },
+  "classification": {
+    "needing_classification": 2,
+    "unclassified": 1,
+    "unclassified_ratio": 0.5,
+    "over_threshold": true
+  },
+  "exclusions": [],
+  "missing": [],
+  "tables": {
+    "stages": {
+      "status": "shown",
+      "gaps": {
+        "missing": 0,
+        "unclassified": 1,
+        "excluded": 0
+      },
+      "rows": {
+        "task_description": {
+          "cause": {
+            "review_rejection": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "exception_intervention": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            }
+          },
+          "detected": {
+            "review_rejection": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            }
+          }
+        },
+        "ai_review": {
+          "cause": {
+            "review_rejection": {
+              "count": 1,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "exception_intervention": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            }
+          },
+          "detected": {
+            "review_rejection": {
+              "count": 2,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            }
+          }
+        },
+        "ci": {
+          "cause": {
+            "review_rejection": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "exception_intervention": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            }
+          },
+          "detected": {
+            "review_rejection": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            }
+          }
+        },
+        "agent_implementation": {
+          "cause": {
+            "review_rejection": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "exception_intervention": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            }
+          },
+          "detected": {
+            "review_rejection": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            }
+          }
+        },
+        "other": {
+          "detected": {
+            "review_rejection": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "unclassified_over_threshold"
+              }
+            }
+          }
+        }
+      },
+      "escalations": {
+        "counted_per_task": 0,
+        "records": 0
+      }
+    },
+    "cause_by_detected": {
+      "status": "shown",
+      "gaps": {
+        "missing": 0,
+        "unclassified": 1,
+        "excluded": 0
+      },
+      "cells": [
+        {
+          "cause_stage": "ai_review",
+          "detected_stage": "ai_review",
+          "count": 1
+        }
+      ]
+    },
+    "review_cannot_decide": {
+      "status": "shown",
+      "gaps": {
+        "missing": 0,
+        "unclassified": 1,
+        "excluded": 0
+      },
+      "count": 0,
+      "by_cause_stage": {
+        "task_description": {
+          "count": 0,
+          "share": {
+            "status": "not_shown",
+            "reason": "unclassified_over_threshold"
+          }
+        },
+        "ai_review": {
+          "count": 0,
+          "share": {
+            "status": "not_shown",
+            "reason": "unclassified_over_threshold"
+          }
+        },
+        "ci": {
+          "count": 0,
+          "share": {
+            "status": "not_shown",
+            "reason": "unclassified_over_threshold"
+          }
+        },
+        "agent_implementation": {
+          "count": 0,
+          "share": {
+            "status": "not_shown",
+            "reason": "unclassified_over_threshold"
+          }
+        }
+      }
+    },
+    "intervention_kinds": {
+      "status": "shown",
+      "gaps": {
+        "missing": 0,
+        "unclassified": 0,
+        "excluded": 0
+      },
+      "routine": [],
+      "exception": []
+    },
+    "lead_time": {
+      "status": "shown",
+      "gaps": {
+        "missing": 0,
+        "unclassified": 0,
+        "excluded": 0
+      },
+      "tasks": [
+        {
+          "task": {
+            "repository": "example/alpha",
+            "issue_number": 1,
+            "url": "https://github.com/example/alpha/issues/1"
+          },
+          "lead_time_seconds": 108000
+        },
+        {
+          "task": {
+            "repository": "example/alpha",
+            "issue_number": 2,
+            "url": "https://github.com/example/alpha/issues/2"
+          },
+          "lead_time_seconds": 108000
+        }
+      ],
+      "median_seconds": 108000.0,
+      "closed_unmerged": {
+        "count": 0,
+        "tasks": []
+      }
+    },
+    "ci_rerun_passes": {
+      "status": "shown",
+      "gaps": {
+        "missing": 0,
+        "unclassified": 0,
+        "excluded": 0
+      },
+      "by_repository": []
+    },
+    "post_merge_fixes": {
+      "status": "shown",
+      "gaps": {
+        "missing": 0,
+        "unclassified": 0,
+        "excluded": 0
+      },
+      "rows": [
+        {
+          "method": "human",
+          "category": {
+            "name": "docs"
+          },
+          "merged": 2,
+          "observing": 1,
+          "n": 1,
+          "fixed": 0,
+          "ratio": {
+            "status": "not_shown",
+            "reason": "n_below_threshold"
+          }
+        }
+      ]
+    }
+  },
+  "comparisons": {
+    "status": "not_shown",
+    "reason": "no_data",
+    "gaps": {
+      "missing": 0,
+      "unclassified": 1,
+      "excluded": 0
+    }
+  },
+  "events": [
+    {
+      "event_id": "ev-01",
+      "type": "review_rejection",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 1,
+        "url": "https://github.com/example/alpha/issues/1"
+      },
+      "time": "2026-01-01T02:00:00Z",
+      "cause_stage": {
+        "status": "unclassified",
+        "reason": "no_ledger_entry"
+      },
+      "detected_stage": "ai_review"
+    },
+    {
+      "event_id": "ev-02",
+      "type": "review_rejection",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 2,
+        "url": "https://github.com/example/alpha/issues/2"
+      },
+      "time": "2026-03-21T02:00:00Z",
+      "cause_stage": "ai_review",
+      "detected_stage": "ai_review"
+    }
+  ],
+  "tasks": [
+    {
+      "ref": {
+        "repository": "example/alpha",
+        "issue_number": 1,
+        "url": "https://github.com/example/alpha/issues/1"
+      },
+      "state": "merged",
+      "created_at": "2026-01-01T00:00:00Z",
+      "merged_at": "2026-01-02T06:00:00Z",
+      "merge": {
+        "method": "human",
+        "category": {
+          "name": "docs"
+        },
+        "rules_commit": "0000000000000000000000000000000000000000",
+        "post_merge": {
+          "state": "not_fixed",
+          "fixes": []
+        }
+      }
+    },
+    {
+      "ref": {
+        "repository": "example/alpha",
+        "issue_number": 2,
+        "url": "https://github.com/example/alpha/issues/2"
+      },
+      "state": "merged",
+      "created_at": "2026-03-21T00:00:00Z",
+      "merged_at": "2026-03-22T06:00:00Z",
+      "merge": {
+        "method": "human",
+        "category": {
+          "name": "docs"
+        },
+        "rules_commit": "0000000000000000000000000000000000000000",
+        "post_merge": {
+          "state": "observing",
+          "fixes": []
+        }
+      }
+    }
+  ]
+}
