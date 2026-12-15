@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/shun2580/factory-lens/internal/input"
 	"github.com/shun2580/factory-lens/internal/report"
@@ -52,7 +53,8 @@ type options struct {
 func run(args []string, stdout, stderr io.Writer) int {
 	var o options
 	flags := flag.NewFlagSet("factory-lens", flag.ContinueOnError)
-	flags.SetOutput(stderr)
+	// The flag package writes nothing of its own on a refused command line: every status 2 is the one line that usage writes.
+	flags.SetOutput(io.Discard)
 	flags.StringVar(&o.paths.Measurement, "measurement", "", "measurement JSON `file` (required)")
 	flags.StringVar(&o.paths.Ledger, "ledger", "", "manual classification ledger `file`, YAML (required)")
 	flags.StringVar(&o.paths.Escalations, "escalations", "", "escalation records `file`, YAML (required)")
@@ -66,9 +68,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags.IntVar(&o.minTasksPerSide, "min-tasks-per-side", 5, "fewest tasks on each side of a before and after comparison, 1 or more")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
+			// -h is not a refusal: the list of options is what it asks for.
+			flags.SetOutput(stderr)
+			fmt.Fprintf(stderr, "Usage of %s:\n", flags.Name())
+			flags.PrintDefaults()
 			return exitOK
 		}
-		return exitUsage
+		return usage(stderr, "%s", lineEnds.Replace(err.Error()))
 	}
 	if flags.NArg() > 0 {
 		return usage(stderr, "no argument is expected, only options: %q", flags.Arg(0))
@@ -143,6 +149,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "factory-lens: wrote %s and %s\n", o.jsonOut, o.markdownOut)
 	return exitOK
 }
+
+// lineEnds keeps a text of the command line on one line: a name of an option may hold a line end.
+var lineEnds = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ")
 
 func usage(stderr io.Writer, format string, args ...any) int {
 	fmt.Fprintf(stderr, "factory-lens: usage: "+format+" (run with -h for the options)\n", args...)

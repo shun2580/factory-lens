@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -429,5 +430,43 @@ func TestRefusalOfTextWithALineEndIsOneLineOnStandardError(t *testing.T) {
 	}
 	if stdout != "" || w.wrote() {
 		t.Fatalf("standard output %q, or a report was written", stdout)
+	}
+}
+
+// TestCommandLineThatTheFlagPackageRefusesIsTheLineOfTheContract holds that every status 2 is one line of the form that the
+// contract gives, `factory-lens: usage: ...`, also when the flag package is the one that refuses the command line (an option
+// that does not exist, a value that does not fit, a missing value): the flag package writes nothing of its own, neither its
+// line nor the list of options.
+func TestCommandLineThatTheFlagPackageRefusesIsTheLineOfTheContract(t *testing.T) {
+	w := newWorkspace(t)
+	cases := []struct {
+		name string
+		args []string
+		want *regexp.Regexp
+	}{
+		{"unknown option", append(w.args(nil), "-colour", "red"), regexp.MustCompile(`^factory-lens: usage: flag provided but not defined: -colour \(run with -h for the options\)\n$`)},
+		{"unknown option without a value", append(w.args(nil), "--colour"), regexp.MustCompile(`^factory-lens: usage: flag provided but not defined: -colour \(run with -h for the options\)\n$`)},
+		{"value that is not a number", append(w.args(nil), "-min-tasks-per-side", "many"), regexp.MustCompile(`^factory-lens: usage: invalid value "many" for flag -min-tasks-per-side: [^\n]* \(run with -h for the options\)\n$`)},
+		{"value that is not a share", append(w.args(nil), "-unclassified-threshold", "half"), regexp.MustCompile(`^factory-lens: usage: invalid value "half" for flag -unclassified-threshold: [^\n]* \(run with -h for the options\)\n$`)},
+		{"option without its value", []string{"-json"}, regexp.MustCompile(`^factory-lens: usage: flag needs an argument: -json \(run with -h for the options\)\n$`)},
+		{"option with a line end in its name", append(w.args(nil), "-colour\nfactory-lens: wrote report.json and report.md"), regexp.MustCompile(`^factory-lens: usage: [^\n]* \(run with -h for the options\)\n$`)},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var out, errOut bytes.Buffer
+			status := run(c.args, &out, &errOut)
+			if status != exitUsage {
+				t.Fatalf("status %d, want %d: %q", status, exitUsage, errOut.String())
+			}
+			if !c.want.MatchString(errOut.String()) {
+				t.Fatalf("standard error\n  %q\ndoes not match\n  %s", errOut.String(), c.want)
+			}
+			if n := strings.Count(errOut.String(), "\n"); n != 1 {
+				t.Fatalf("standard error holds %d line ends, want 1: %q", n, errOut.String())
+			}
+			if out.Len() != 0 || w.wrote() {
+				t.Fatalf("standard output %q, or a report was written", out.String())
+			}
+		})
 	}
 }
