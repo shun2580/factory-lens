@@ -89,7 +89,7 @@ func (w *workspace) args(change map[string]string) []string {
 
 func (w *workspace) run(change map[string]string) (status int, stdout, stderr string) {
 	w.t.Helper()
-	if err := os.MkdirAll(filepath.Dir(w.jsonOut), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(w.jsonOut), 0o750); err != nil {
 		w.t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer
