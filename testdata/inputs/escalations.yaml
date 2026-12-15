@@ -1,0 +1,8 @@
+schema_version: "1"
+records:
+  - record_id: esc-1
+    tasks: [example/alpha#1, example/alpha#2]
+    stage: ci
+    time: 2026-01-02T05:00:00Z
+  - record_id: esc-0
+    time: "2026-01-01T05:00:00Z"

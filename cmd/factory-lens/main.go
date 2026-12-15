@@ -1,19 +1,155 @@
-// Command factory-lens will read the records of a factory run and report which step to improve next.
-// The specification is docs/spec.md. Nothing of it is implemented yet.
+// Command factory-lens reads the records of a factory run and writes a report of which step to improve next, as JSON
+// and as Markdown. The specification is docs/spec.md.
+//
+// This version reads the four input files and checks them, and writes the frame of the report: the conditions of the
+// run, and every table as "not shown" with the reason no_data. Nothing is counted yet.
+//
+// Exit status:
+//
+//	0  the report is written
+//	1  an input is refused (the reason is one line on standard error), and nothing is written
+//	2  the command line is wrong
+//	3  a fault of the command: the report that it made does not match its own checks, or a file could not be written
 package main
 
 import (
+	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/shun2580/factory-lens/internal/input"
+	"github.com/shun2580/factory-lens/internal/report"
+	"github.com/shun2580/factory-lens/internal/timeutil"
+	"github.com/shun2580/factory-lens/schema"
+)
+
+// Exit statuses.
+const (
+	exitOK      = 0
+	exitRefused = 1
+	exitUsage   = 2
+	exitFault   = 3
 )
 
 func main() {
-	os.Exit(run(os.Stderr))
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
-// run reports that there is nothing to do yet and returns a non-zero status, so that no caller takes it for a result.
-func run(stderr io.Writer) int {
-	fmt.Fprintln(stderr, "factory-lens: not implemented yet (see docs/spec.md)")
-	return 1
+// frame makes the JSON report. It is a variable so that a test can hand the command a report that breaks the checks that
+// stand between the report and the file.
+var frame = report.Frame
+
+type options struct {
+	paths                     input.Paths
+	jsonOut, markdownOut      string
+	periodStart, observedAsOf string
+	unclassifiedThreshold     float64
+	minTasksPerSide           int
+}
+
+func run(args []string, stdout, stderr io.Writer) int {
+	var o options
+	flags := flag.NewFlagSet("factory-lens", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	flags.StringVar(&o.paths.Measurement, "measurement", "", "measurement JSON `file` (required)")
+	flags.StringVar(&o.paths.Ledger, "ledger", "", "manual classification ledger `file`, YAML (required)")
+	flags.StringVar(&o.paths.Escalations, "escalations", "", "escalation records `file`, YAML (required)")
+	flags.StringVar(&o.paths.Improvements, "improvements", "", "improvement records `file`, YAML (required)")
+	flags.StringVar(&o.paths.FactoryHistory, "factory-history", "", "git history of the factory, a `directory` (required)")
+	flags.StringVar(&o.periodStart, "period-start", "", "start of the measured period, RFC 3339 `time` (required)")
+	flags.StringVar(&o.observedAsOf, "observed-as-of", "", "time up to which the 30 days after a merge are counted, RFC 3339 `time` (required)")
+	flags.StringVar(&o.jsonOut, "json", "", "`file` to write the JSON report to (required)")
+	flags.StringVar(&o.markdownOut, "markdown", "", "`file` to write the Markdown report to (required)")
+	flags.Float64Var(&o.unclassifiedThreshold, "unclassified-threshold", 0.2, "share of unclassified events above which no ratio is shown, from 0 to 1")
+	flags.IntVar(&o.minTasksPerSide, "min-tasks-per-side", 5, "fewest tasks on each side of a before and after comparison, 1 or more")
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return exitOK
+		}
+		return exitUsage
+	}
+	if flags.NArg() > 0 {
+		return usage(stderr, "no argument is expected, only options: %q", flags.Arg(0))
+	}
+	for _, required := range []struct{ name, value string }{
+		{"measurement", o.paths.Measurement}, {"ledger", o.paths.Ledger}, {"escalations", o.paths.Escalations},
+		{"improvements", o.paths.Improvements}, {"factory-history", o.paths.FactoryHistory},
+		{"period-start", o.periodStart}, {"observed-as-of", o.observedAsOf}, {"json", o.jsonOut}, {"markdown", o.markdownOut},
+	} {
+		if required.value == "" {
+			return usage(stderr, "-%s is required", required.name)
+		}
+	}
+	if o.jsonOut == o.markdownOut {
+		return usage(stderr, "-json and -markdown name the same file")
+	}
+	if !(o.unclassifiedThreshold >= 0 && o.unclassifiedThreshold <= 1) {
+		return usage(stderr, "-unclassified-threshold must be from 0 to 1")
+	}
+	if o.minTasksPerSide < 1 {
+		return usage(stderr, "-min-tasks-per-side must be 1 or more")
+	}
+	periodStart, err := timeutil.UTC(o.periodStart)
+	if err != nil {
+		return usage(stderr, "-period-start: %v", err)
+	}
+	observedAsOf, err := timeutil.UTC(o.observedAsOf)
+	if err != nil {
+		return usage(stderr, "-observed-as-of: %v", err)
+	}
+
+	loaded, err := input.Load(o.paths)
+	var refusal *input.Refusal
+	switch {
+	case errors.As(err, &refusal):
+		fmt.Fprintf(stderr, "factory-lens: refused: %v\n", refusal)
+		return exitRefused
+	case err != nil:
+		return fault(stderr, "%v", err)
+	}
+
+	document, err := frame(report.Conditions{
+		MeasurementPath: o.paths.Measurement, MeasurementVersion: loaded.MeasurementVersion,
+		LedgerPath: o.paths.Ledger, LedgerVersion: loaded.LedgerVersion,
+		EscalationsPath: o.paths.Escalations, EscalationsVersion: loaded.EscalationsVersion,
+		ImprovementsPath: o.paths.Improvements, ImprovementsVersion: loaded.ImprovementsVersion,
+		FactoryHistoryPath:         o.paths.FactoryHistory,
+		CountingRulesVersion:       loaded.CountingRulesVersion,
+		UnclassifiedRatioThreshold: o.unclassifiedThreshold, MinTasksPerSide: o.minTasksPerSide,
+		PeriodStart: periodStart, ObservedAsOf: observedAsOf,
+	})
+	if err != nil {
+		return fault(stderr, "the report could not be made: %v", err)
+	}
+	// The command writes nothing that does not match the schema and the order of the specification.
+	if err := schema.Validate(document); err != nil {
+		return fault(stderr, "the report does not match the schema: %v", err)
+	}
+	if err := report.CheckOrder(document); err != nil {
+		return fault(stderr, "%v", err)
+	}
+	markdown, err := report.Markdown(document)
+	if err != nil {
+		return fault(stderr, "%v", err)
+	}
+	if err := os.WriteFile(o.jsonOut, document, 0o644); err != nil {
+		return fault(stderr, "the JSON report could not be written: %v", err)
+	}
+	if err := os.WriteFile(o.markdownOut, markdown, 0o644); err != nil {
+		return fault(stderr, "the Markdown report could not be written: %v", err)
+	}
+	fmt.Fprintf(stdout, "factory-lens: wrote %s and %s\n", o.jsonOut, o.markdownOut)
+	return exitOK
+}
+
+func usage(stderr io.Writer, format string, args ...any) int {
+	fmt.Fprintf(stderr, "factory-lens: usage: "+format+" (run with -h for the options)\n", args...)
+	return exitUsage
+}
+
+func fault(stderr io.Writer, format string, args ...any) int {
+	fmt.Fprintf(stderr, "factory-lens: fault: "+format+"\n", args...)
+	return exitFault
 }

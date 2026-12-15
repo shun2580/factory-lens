@@ -3,7 +3,20 @@
 A command line tool, written in Go, that reads the records of a software factory run and reports which step to improve
 next, from measured values and a manual classification. The specification (in Japanese) is [docs/spec.md](docs/spec.md).
 
-Status: nothing of the specification is implemented yet.
+Status: the command reads the four input files, checks them, and writes the frame of the report as JSON and as Markdown.
+Nothing is counted yet: every table is written as "not shown", with the reason `no_data`. The shape of the JSON is
+[schema/report.schema.json](schema/report.schema.json).
+
+```
+go run ./cmd/factory-lens \
+  -measurement measurement.json -ledger ledger.yaml -escalations escalations.yaml -improvements improvements.yaml \
+  -factory-history <directory of the git history of the factory> \
+  -period-start 2026-01-01T09:00:00+09:00 -observed-as-of 2026-03-31T00:00:00Z \
+  -json report.json -markdown report.md
+```
+
+Exit status: 0 the report is written; 1 an input is refused (one line on standard error says which file, where in it and
+why, and nothing is written); 2 the command line is wrong; 3 a fault of the command.
 
 ## Development
 

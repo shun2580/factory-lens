@@ -1,0 +1,10 @@
+schema_version: "1"
+improvements:
+  - id: IMP-1
+    target_stage: task_description
+    effective_at: 2026-01-03T00:00:00Z
+    basis: https://github.com/example/alpha/pull/11
+  - id: IMP-2
+    target_stage: ci
+    effective_at: ""
+    basis: ""
