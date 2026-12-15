@@ -440,7 +440,7 @@
         {
           "method": "human",
           "category": {
-            "mark": "out_of_category"
+            "name": "docs"
           },
           "merged": 1,
           "observing": 0,
@@ -454,7 +454,7 @@
         {
           "method": "human",
           "category": {
-            "name": "docs"
+            "mark": "out_of_category"
           },
           "merged": 1,
           "observing": 0,
