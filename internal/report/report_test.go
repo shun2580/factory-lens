@@ -61,7 +61,10 @@ func TestFrameMatchesTheSchemaAndTheOrder(t *testing.T) {
 	if err := CheckOrder(document); err != nil {
 		t.Fatal(err)
 	}
-	again, _ := Frame(conditions())
+	again, err := Frame(conditions())
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !bytes.Equal(document, again) {
 		t.Fatal("the same conditions gave two different frames")
 	}
@@ -71,9 +74,16 @@ func TestFrameMatchesTheSchemaAndTheOrder(t *testing.T) {
 }
 
 func TestFrameStartsWithTheConditionsOfTheRun(t *testing.T) {
-	document, _ := Frame(conditions())
+	document, err := Frame(conditions())
+	if err != nil {
+		t.Fatal(err)
+	}
 	decoder := json.NewDecoder(bytes.NewReader(document))
-	if token, _ := decoder.Token(); token != json.Delim('{') {
+	token, err := decoder.Token()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if token != json.Delim('{') {
 		t.Fatalf("the report does not start with an object: %v", token)
 	}
 	var members []string
@@ -96,7 +106,10 @@ func TestFrameStartsWithTheConditionsOfTheRun(t *testing.T) {
 // TestFrameKeepsEveryPlaceForLaterChanges holds that nothing is counted yet: every table stays in the report, not shown, with
 // the reason, and the counts of the gaps are there.
 func TestFrameKeepsEveryPlaceForLaterChanges(t *testing.T) {
-	document, _ := Frame(conditions())
+	document, err := Frame(conditions())
+	if err != nil {
+		t.Fatal(err)
+	}
 	var root map[string]any
 	if err := json.Unmarshal(document, &root); err != nil {
 		t.Fatal(err)
@@ -224,7 +237,9 @@ func TestEveryListIsHeldToItsOrder(t *testing.T) {
 			}
 			for index := range find(probe, rule.path) {
 				var root map[string]any
-				_ = json.Unmarshal(read(t, path), &root)
+				if err := json.Unmarshal(read(t, path), &root); err != nil {
+					t.Fatal(err)
+				}
 				target := find(root, rule.path)[index]
 				strict := false
 				key := rule.keyFor(root)
@@ -235,8 +250,11 @@ func TestEveryListIsHeldToItsOrder(t *testing.T) {
 					continue
 				}
 				slices.Reverse(target.items)
-				document, _ := json.Marshal(root)
-				err := CheckOrder(document)
+				document, err := json.Marshal(root)
+				if err != nil {
+					t.Fatal(err)
+				}
+				err = CheckOrder(document)
 				if err == nil {
 					t.Errorf("%s: %s reversed is accepted", name(path), target.path)
 				} else if !strings.Contains(err.Error(), target.path+"[") {
@@ -360,7 +378,10 @@ func TestMarkdownIsTheSameEveryTime(t *testing.T) {
 		}
 		// Go gives the members of a map in a different order each time, so a Markdown that follows it would differ.
 		for i := 0; i < 30; i++ {
-			again, _ := Markdown(document)
+			again, err := Markdown(document)
+			if err != nil {
+				t.Fatal(err)
+			}
 			if !bytes.Equal(first, again) {
 				t.Fatalf("%s: the same JSON gave two different Markdown reports", name(path))
 			}
@@ -386,8 +407,14 @@ func TestMarkdownDoesNotDependOnTheLayoutOfTheJSON(t *testing.T) {
 		if err := json.Unmarshal(document, &root); err != nil {
 			t.Fatal(err)
 		}
-		compact, _ := json.Marshal(root) // Marshal writes the members of a map in the order of their names
-		want, _ := Markdown(document)
+		compact, err := json.Marshal(root) // Marshal writes the members of a map in the order of their names
+		if err != nil {
+			t.Fatal(err)
+		}
+		want, err := Markdown(document)
+		if err != nil {
+			t.Fatal(err)
+		}
 		got, err := Markdown(compact)
 		if err != nil {
 			t.Fatalf("%s: %v", name(path), err)
@@ -404,7 +431,10 @@ func TestMarkdownIsMadeOnlyFromAReport(t *testing.T) {
 		t.Fatal(err)
 	}
 	delete(root, "run")
-	broken, _ := json.Marshal(root)
+	broken, err := json.Marshal(root)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := Markdown(broken); err == nil || !strings.Contains(err.Error(), "the JSON is not a report") {
 		t.Fatalf("a document without the conditions of the run was rendered: %v", err)
 	}
@@ -456,7 +486,10 @@ func TestMarkdownWritesTimesInJapanTime(t *testing.T) {
 		}
 	}
 	for _, path := range exampleFiles(t) {
-		markdown, _ := Markdown(read(t, path))
+		markdown, err := Markdown(read(t, path))
+		if err != nil {
+			t.Fatal(err)
+		}
 		if utc := regexp.MustCompile(`[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z`).Find(markdown); utc != nil {
 			t.Errorf("%s: the Markdown holds a time in UTC: %s", name(path), utc)
 		}
@@ -464,7 +497,10 @@ func TestMarkdownWritesTimesInJapanTime(t *testing.T) {
 }
 
 func TestMarkdownTellsThatNothingIsCountedOnlyWhenNothingIs(t *testing.T) {
-	frame, _ := Frame(conditions())
+	frame, err := Frame(conditions())
+	if err != nil {
+		t.Fatal(err)
+	}
 	markdown, err := Markdown(frame)
 	if err != nil {
 		t.Fatal(err)
@@ -473,7 +509,10 @@ func TestMarkdownTellsThatNothingIsCountedOnlyWhenNothingIs(t *testing.T) {
 		t.Error("the Markdown of the frame does not say that nothing is counted")
 	}
 	for _, path := range exampleFiles(t) {
-		markdown, _ := Markdown(read(t, path))
+		markdown, err := Markdown(read(t, path))
+		if err != nil {
+			t.Fatal(err)
+		}
 		if strings.Contains(string(markdown), "集計はまだ行わない") {
 			t.Errorf("%s: the Markdown says that nothing is counted, though tables are given", name(path))
 		}
@@ -610,7 +649,10 @@ func hostileReport(t *testing.T) []byte {
 		}
 	}
 	walk(root)
-	document, _ := json.Marshal(root)
+	document, err := json.Marshal(root)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return document
 }
 
