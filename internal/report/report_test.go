@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -494,6 +495,197 @@ func TestMarkdownKeepsWhatIsNotGivenWithItsReason(t *testing.T) {
 			if !strings.Contains(string(markdown), want) {
 				t.Errorf("%s: the Markdown does not hold %q", example, want)
 			}
+		}
+	}
+}
+
+// hostile is a text that would add a heading, a link, a code span or a new line to the Markdown if it were written as it is.
+const hostile = "x`\n# Heading\n[a](https://evil.example/ \"t\") <b>|y</b> ``z` \\"
+
+// hostileURL would close the link early and write the rest of itself as text and as a new link.
+const hostileURL = "https://github.com/a/b/issues/1) [x](https://evil.example/ y\n# Heading\n`code` <z>|\\"
+
+// links gives the target of every link that a reader of Markdown would make in text: what stands behind a backslash or inside a
+// code span is not a link, and a link ends at the first closing parenthesis.
+func links(text string) []string {
+	var found []string
+	for _, line := range strings.Split(text, "\n") {
+		for i := 0; i < len(line); {
+			switch {
+			case line[i] == '\\':
+				i += 2
+			case line[i] == '`':
+				j := i
+				for j < len(line) && line[j] == '`' {
+					j++
+				}
+				if end := strings.Index(line[j:], line[i:j]); end >= 0 {
+					j += end + (j - i)
+				}
+				i = j
+			case strings.HasPrefix(line[i:], "]("):
+				rest := line[i+2:]
+				end := strings.IndexByte(rest, ')')
+				if end < 0 {
+					end = len(rest)
+				}
+				found = append(found, rest[:end])
+				i += 2 + end
+			default:
+				i++
+			}
+		}
+	}
+	return found
+}
+
+// codeSpan reads text that is meant to be one code span from its first character to its last (the rules of CommonMark: a run
+// of backticks opens it, the next run of the same length closes it) and gives what is inside.
+func codeSpan(text string) (string, bool) {
+	n := len(text) - len(strings.TrimLeft(text, "`"))
+	if n == 0 {
+		return "", false
+	}
+	rest := text[n:]
+	for i := 0; i < len(rest); {
+		if rest[i] != '`' {
+			i++
+			continue
+		}
+		j := i
+		for j < len(rest) && rest[j] == '`' {
+			j++
+		}
+		if j-i == n {
+			return rest[:i], j == len(rest)
+		}
+		i = j
+	}
+	return "", false
+}
+
+// unescaped reports whether text has none of the characters that are not allowed to stand alone in a table cell or a line.
+func unescaped(text string) bool {
+	escaped := false
+	for _, r := range text {
+		switch {
+		case escaped:
+			escaped = false
+		case r == '\\':
+			escaped = true
+		case strings.ContainsRune("`[]<>|\n\r", r):
+			return false
+		}
+	}
+	return !escaped
+}
+
+// hostileReport writes the text of the input into every place of the report where the report writes it as Markdown.
+func hostileReport(t *testing.T) []byte {
+	t.Helper()
+	var root any
+	if err := json.Unmarshal(read(t, filepath.Join(examples, "normal.json")), &root); err != nil {
+		t.Fatal(err)
+	}
+	var walk func(any)
+	walk = func(node any) {
+		switch v := node.(type) {
+		case map[string]any:
+			for key, value := range v {
+				if _, isText := value.(string); !isText {
+					walk(value)
+					continue
+				}
+				switch key {
+				case "path", "counting_rules_version", "repository", "improvement_id", "event_id", "kind", "name":
+					v[key] = hostile
+				case "url":
+					v[key] = hostileURL
+				}
+			}
+		case []any:
+			for _, item := range v {
+				walk(item)
+			}
+		}
+	}
+	walk(root)
+	document, _ := json.Marshal(root)
+	return document
+}
+
+// TestMarkdownKeepsTheTextOfTheInputInsideItsPlace holds that text of the input (the counting rules version, the paths, the
+// ids, the names, the repositories and the addresses of the tasks) cannot add a heading, a link, a code span or a line to
+// the report.
+func TestMarkdownKeepsTheTextOfTheInputInsideItsPlace(t *testing.T) {
+	plain, err := Markdown(read(t, filepath.Join(examples, "normal.json")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	broken := hostileReport(t)
+	got, err := Markdown(broken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text, base := string(got), string(plain)
+
+	if a, b := strings.Count(text, "\n"), strings.Count(base, "\n"); a != b {
+		t.Errorf("the report has %d lines, and %d without the text of the input", a, b)
+	}
+	if a, b := len(headingPattern.FindAllString(text, -1)), len(headingPattern.FindAllString(base, -1)); a != b {
+		t.Errorf("the report has %d headings, and %d without the text of the input", a, b)
+	}
+	if a, b := len(links(text)), len(links(base)); a != b {
+		t.Errorf("the report has %d links, and %d without the text of the input", a, b)
+	}
+	for _, target := range links(text) {
+		if strings.ContainsAny(target, " <>\\|\"`()") {
+			t.Errorf("the address of a link holds a character that is not safe: %q", target)
+		}
+		if decoded, err := url.PathUnescape(target); err != nil || decoded != hostileURL {
+			t.Errorf("the address %q does not give back the address of the task (%q, %v)", target, decoded, err)
+		}
+	}
+
+	for _, line := range strings.Split(text, "\n") {
+		for _, prefix := range []string{"- 数え方の規則の版: ", "- 計測 JSON: ", "- ファクトリーの git 履歴: "} {
+			rest, found := strings.CutPrefix(line, prefix)
+			if !found {
+				continue
+			}
+			if prefix == "- 計測 JSON: " {
+				rest, _, _ = strings.Cut(rest, "(schema_version")
+			}
+			inside, ok := codeSpan(rest)
+			if !ok {
+				t.Errorf("%q is not one code span from its start to its end", line)
+			}
+			want := strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(hostile)
+			if strings.Trim(inside, " ") != strings.Trim(want, " ") {
+				t.Errorf("the code span of %q holds %q, want %q", line, inside, want)
+			}
+		}
+		if strings.HasPrefix(line, "|") {
+			cells := 0
+			escaped := false
+			for _, r := range line {
+				switch {
+				case escaped:
+					escaped = false
+				case r == '\\':
+					escaped = true
+				case r == '|':
+					cells++
+				}
+			}
+			if cells < 2 {
+				t.Errorf("a row of a table was cut: %q", line)
+			}
+		}
+	}
+	for _, cellText := range []string{escape(hostile), escape(hostileURL)} {
+		if !unescaped(cellText) {
+			t.Errorf("escape left a character that stands alone: %q", cellText)
 		}
 	}
 }

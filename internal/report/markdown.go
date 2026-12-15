@@ -82,8 +82,51 @@ func thresholdPercent(value any) string {
 	return strconv.FormatFloat(math.Round(f*10000)/100, 'f', -1, 64) + "%"
 }
 
+// lineEnds turns every line end of a text into a space, so that a text of the input stays on its line.
+var lineEnds = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ")
+
+// escape writes a text of the input into a line or a cell of a table: it keeps on one line, and a character that would end the
+// cell or start a code span, a link or a tag is written as itself behind a backslash.
 func escape(text string) string {
-	return strings.NewReplacer("|", `\|`, "\n", " ").Replace(text)
+	return strings.NewReplacer(
+		"\r\n", " ", "\n", " ", "\r", " ",
+		`\`, `\\`, "|", `\|`, "`", "\\`", "[", `\[`, "]", `\]`, "<", `\<`, ">", `\>`,
+	).Replace(text)
+}
+
+// code writes a text of the input as one code span. The fence is one backtick longer than the longest run of backticks in the
+// text, so that nothing in the text closes the span; a text that starts or ends with a backtick or a space is padded with a space
+// on both sides (the reader of Markdown takes one space off each side).
+func code(text string) string {
+	text = lineEnds.Replace(text)
+	longest, run := 0, 0
+	for _, r := range text {
+		if r == '`' {
+			run++
+			longest = max(longest, run)
+		} else {
+			run = 0
+		}
+	}
+	fence := strings.Repeat("`", longest+1)
+	if text != "" && (strings.HasPrefix(text, "`") || strings.HasSuffix(text, "`") || strings.HasPrefix(text, " ") || strings.HasSuffix(text, " ")) {
+		text = " " + text + " "
+	}
+	return fence + text + fence
+}
+
+// linkTarget writes an address of the input as the target of a link: a character that would end the target, start a title or a
+// tag, or break the line or the cell is written as a percent code (the address is the same address).
+func linkTarget(address string) string {
+	var out strings.Builder
+	for _, b := range []byte(address) {
+		if b <= ' ' || b == 0x7f || strings.IndexByte("()<>[]\\|\"`", b) >= 0 {
+			fmt.Fprintf(&out, "%%%02X", b)
+		} else {
+			out.WriteByte(b)
+		}
+	}
+	return out.String()
 }
 
 func jst(utc string) string {
@@ -160,13 +203,13 @@ func cell(value any) string {
 		}
 		switch word(v["status"]) {
 		case "missing":
-			return "欠測(" + word(v["reason"]) + ")"
+			return "欠測(" + escape(word(v["reason"])) + ")"
 		case "unclassified":
 			return "未分類"
 		case "not_required":
 			return "分類不要"
 		case "not_shown":
-			return "出さず(" + word(v["reason"]) + ")"
+			return "出さず(" + escape(word(v["reason"])) + ")"
 		}
 		if name, ok := v["name"]; ok {
 			return escape(word(name))
@@ -181,7 +224,7 @@ func cell(value any) string {
 }
 
 func taskLink(ref map[string]any) string {
-	return fmt.Sprintf("[%s#%s](%s)", escape(word(ref["repository"])), count(ref["issue_number"]), word(ref["url"]))
+	return fmt.Sprintf("[%s#%s](%s)", escape(word(ref["repository"])), count(ref["issue_number"]), linkTarget(word(ref["url"])))
 }
 
 func (r *renderer) table(headers []string, rows [][]string) {
@@ -218,11 +261,11 @@ func (r *renderer) conditions(run map[string]any) {
 		{"measurement", "計測 JSON"}, {"ledger", "手動分類台帳"}, {"escalations", "エスカレーション記録"}, {"improvements", "改善記録"},
 	} {
 		input := obj(inputs[entry.key])
-		r.line("- %s: `%s`(schema_version %s)", entry.name, word(input["path"]), word(input["schema_version"]))
+		r.line("- %s: %s(schema_version %s)", entry.name, code(word(input["path"])), escape(word(input["schema_version"])))
 	}
-	r.line("- ファクトリーの git 履歴: `%s`", word(obj(inputs["factory_history"])["path"]))
+	r.line("- ファクトリーの git 履歴: %s", code(word(obj(inputs["factory_history"])["path"])))
 	thresholds := obj(run["thresholds"])
-	r.line("- 数え方の規則の版: `%s`", word(run["counting_rules_version"]))
+	r.line("- 数え方の規則の版: %s", code(word(run["counting_rules_version"])))
 	r.line("- 閾値: 未分類の割合が %s を超えたら比率を出さない。前後比較は各側 %s 件以上のときだけ表にする", thresholdPercent(thresholds["unclassified_ratio"]), count(thresholds["min_tasks_per_side"]))
 	r.line("- 計測対象期間: %s 以降(終わりは決めない)", jst(word(obj(run["period"])["start"])))
 	r.line("- マージ後の 30 日の観測の基準時刻: %s", jst(word(run["observed_as_of"])))
@@ -304,7 +347,7 @@ func share(c map[string]any) string {
 	if ratio, ok := c["share"].(float64); ok {
 		return count(c["count"]) + "(" + percent(ratio) + ")"
 	}
-	return count(c["count"]) + "(割合なし: " + word(obj(c["share"])["reason"]) + ")"
+	return count(c["count"]) + "(割合なし: " + escape(word(obj(c["share"])["reason"])) + ")"
 }
 
 func (r *renderer) stages(t map[string]any) {
@@ -446,7 +489,7 @@ func (r *renderer) postMerge(t map[string]any) {
 			if f, ok := m["ratio"].(float64); ok {
 				ratio = percent(f)
 			} else {
-				ratio = "出さず(" + word(obj(m["ratio"])["reason"]) + ")"
+				ratio = "出さず(" + escape(word(obj(m["ratio"])["reason"])) + ")"
 			}
 			rows = append(rows, []string{
 				label(methodLabels, word(m["method"])), cell(m["category"]),
