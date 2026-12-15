@@ -731,3 +731,222 @@ func TestMarkdownKeepsTheTextOfTheInputInsideItsPlace(t *testing.T) {
 		}
 	}
 }
+
+// blockMarks are the ways of starting a block of Markdown (and the ways of ending a heading) that a text of the input may hold.
+// atStart is false for a text that starts nothing but ends a heading.
+var blockMarks = []struct {
+	name, text string
+	atStart    bool
+}{
+	{"heading", "# x", true}, {"heading of level 6", "###### x", true}, {"heading with a closing sequence", "# x #", true},
+	{"heading marker alone", "#", true}, {"heading marker and a tab", "#\tx", true},
+	{"ordered list with a dot", "1. x", true}, {"ordered list with a parenthesis", "1) x", true}, {"ordered list of nine digits", "123456789. x", true},
+	{"bullet list with a plus", "+ x", true}, {"bullet list with a hyphen", "- x", true}, {"bullet list with a star", "* x", true},
+	{"thematic break of hyphens", "---", true}, {"thematic break of stars", "***", true}, {"thematic break of underscores", "___", true},
+	{"thematic break with spaces", "* * *", true}, {"thematic break of spaced hyphens", "- - -", true},
+	{"quotation", "> x", true}, {"quotation without a space", ">x", true},
+	{"underline of a heading", "=== ", true}, {"equal sign alone", "=", true},
+	{"fence of backticks", "```", true}, {"fence of tildes", "~~~ x", true},
+	{"comment of HTML", "<!-- x", true}, {"tag of HTML", "<div>", true},
+	{"definition of a link", "[x]: /y", true},
+	{"code by indent of spaces", "    x", true}, {"code by indent of five spaces", "     x", true}, {"code by indent of a tab", "\tx", true},
+	{"spaces and a heading", "  # x", true},
+	{"closing sequence of a heading", "x #", false}, {"closing sequence after spaces", "x ## ", false}, {"closing sequence of a single mark", "#", false},
+}
+
+var (
+	// listPattern, quotePattern and the others are the starts of a block that a reader of CommonMark finds at the start of a
+	// line, after at most three spaces.
+	headingStart = regexp.MustCompile(`^#{1,6}([ \t]|$)`)
+	listStart    = regexp.MustCompile(`^([-+*]|[0-9]{1,9}[.)])([ \t]|$)`)
+	breakStart   = regexp.MustCompile(`^([-*_])([ \t]*[-*_]){2,}[ \t]*$`)
+	underline    = regexp.MustCompile(`^(=+|-+)[ \t]*$`)
+	// A fence of backticks cannot have a backtick in its info string, so a line with a backtick after the fence is not one.
+	fenceStart  = regexp.MustCompile("^(`{3,}[^`]*$|~{3,})")
+	htmlStart   = regexp.MustCompile(`^<`)
+	definition  = regexp.MustCompile(`^\[(?:[^\[\]\\]|\\.)*\]:`)
+	closingMark = regexp.MustCompile(`(^|[ \t])#+[ \t]*$`)
+)
+
+// blocksOf gives the blocks that a line opens, from the outside in: for "- # x" they are list and heading. A reader of
+// CommonMark takes up to three spaces before a block, and four or more as code.
+func blocksOf(line string) []string {
+	var opened []string
+	rest := line
+	for {
+		spaces := len(rest) - len(strings.TrimLeft(rest, " "))
+		switch {
+		case spaces >= 4 || strings.HasPrefix(rest, "\t"):
+			return append(opened, "code")
+		case spaces > 0:
+			rest = rest[spaces:]
+		}
+		switch {
+		case strings.HasPrefix(rest, ">"):
+			opened = append(opened, "quotation")
+			rest = strings.TrimPrefix(rest[1:], " ")
+		case breakStart.MatchString(rest):
+			return append(opened, "break")
+		case listStart.MatchString(rest):
+			opened = append(opened, "list")
+			end := strings.IndexAny(rest, " \t")
+			if end < 0 {
+				return opened
+			}
+			rest = rest[end+1:]
+		case headingStart.MatchString(rest):
+			return append(opened, "heading")
+		case underline.MatchString(rest):
+			return append(opened, "underline")
+		case fenceStart.MatchString(rest):
+			return append(opened, "fence")
+		case htmlStart.MatchString(rest):
+			return append(opened, "html")
+		case definition.MatchString(rest):
+			return append(opened, "definition")
+		default:
+			return opened
+		}
+	}
+}
+
+// structureOf gives the blocks that every line of a text opens, one entry for a line.
+func structureOf(text string) []string {
+	var out []string
+	for _, line := range strings.Split(text, "\n") {
+		out = append(out, strings.Join(blocksOf(line), ">"))
+	}
+	return out
+}
+
+// anyHeading counts the headings of a text, also the ones inside a list or a quotation ("- # x").
+func anyHeading(text string) int {
+	n := 0
+	for _, line := range strings.Split(text, "\n") {
+		if opened := blocksOf(line); len(opened) > 0 && opened[len(opened)-1] == "heading" {
+			n++
+		}
+	}
+	return n
+}
+
+// textKeys are the members of a report whose value is a text of the input that the Markdown writes: the paths, the versions,
+// the ids, the names, the repositories, the kinds and the fields.
+var textKeys = []string{
+	"path", "schema_version", "counting_rules_version", "repository", "improvement_id", "event_id", "record_id", "kind", "name", "field",
+}
+
+// withText writes a text into every place of a report where the report holds a text of the input: the members of textKeys,
+// and every id in the groups of improvements whose periods overlap.
+func withText(t *testing.T, document []byte, text string) []byte {
+	t.Helper()
+	var root any
+	if err := json.Unmarshal(document, &root); err != nil {
+		t.Fatal(err)
+	}
+	var walk func(any)
+	walk = func(node any) {
+		switch v := node.(type) {
+		case map[string]any:
+			for key, value := range v {
+				switch typed := value.(type) {
+				case string:
+					if slices.Contains(textKeys, key) {
+						v[key] = text
+					}
+				case []any:
+					if key == "improvement_ids" {
+						for i := range typed {
+							typed[i] = text
+						}
+					} else {
+						walk(typed)
+					}
+				default:
+					walk(typed)
+				}
+			}
+		case []any:
+			for _, item := range v {
+				walk(item)
+			}
+		}
+	}
+	walk(root)
+	out, err := json.Marshal(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// TestMarkdownTextOfTheInputCannotStartABlockOrEndAHeading holds that a text of the input that starts like a heading, a list, a
+// thematic break, a quotation, a fence, a block of HTML, a definition of a link or code, or that ends like the closing
+// sequence of a heading, opens no block of Markdown wherever the report writes it: at the start of a line (the ids of the
+// improvements whose periods overlap), in a heading (the id of an improvement), in a list, in a cell of a table and in a code
+// span. Every example of the schema is written with the text in every place, and the blocks of every line must be the blocks of the
+// same example without it, so the check also finds a block that sits inside a list ("- # x").
+func TestMarkdownTextOfTheInputCannotStartABlockOrEndAHeading(t *testing.T) {
+	for _, path := range exampleFiles(t) {
+		document := read(t, path)
+		plain, err := Markdown(document)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, mark := range blockMarks {
+			where := name(path) + "/" + mark.name
+			broken, err := Markdown(withText(t, document, mark.text))
+			if err != nil {
+				t.Fatalf("%s: %v", where, err)
+			}
+			text, base := string(broken), string(plain)
+			if a, b := strings.Count(text, "\n"), strings.Count(base, "\n"); a != b {
+				t.Errorf("%s: the report has %d lines, and %d without the text", where, a, b)
+			}
+			if a, b := anyHeading(text), anyHeading(base); a != b {
+				t.Errorf("%s: the report has %d headings (also inside lists), and %d without the text", where, a, b)
+			}
+			got, want := structureOf(text), structureOf(base)
+			if len(got) == len(want) {
+				for i := range got {
+					if got[i] != want[i] {
+						t.Errorf("%s: line %d opens %q, and %q without the text:\n  %q\n  %q", where, i+1, got[i], want[i], strings.Split(text, "\n")[i], strings.Split(base, "\n")[i])
+					}
+				}
+			}
+			for _, line := range strings.Split(text, "\n") {
+				if opened := blocksOf(line); len(opened) > 0 && opened[len(opened)-1] == "heading" {
+					if content := strings.TrimLeft(strings.TrimLeft(line, " -+*>"), "#"); closingMark.MatchString(content) {
+						t.Errorf("%s: the heading %q ends in what a reader takes as the closing sequence", where, line)
+					}
+				}
+			}
+		}
+	}
+}
+
+// TestTheBlockCheckSeesWhatItIsMeantToSee holds that the check of the blocks is not empty: a text that starts a block does
+// so when it is the first thing of a list item, in the same way as at the start of a line, and a text that does not stays
+// plain.
+func TestTheBlockCheckSeesWhatItIsMeantToSee(t *testing.T) {
+	for _, mark := range blockMarks {
+		if !mark.atStart {
+			continue
+		}
+		if got := blocksOf(mark.text); len(got) == 0 {
+			t.Errorf("%s: %q at the start of a line opens no block", mark.name, mark.text)
+		}
+		got := blocksOf("- " + mark.text)
+		if len(got) < 2 && got[len(got)-1] != "break" && mark.text != "\tx" && !strings.HasPrefix(mark.text, "    ") {
+			t.Errorf("%s: %q at the start of a list item opens nothing besides the list: %v", mark.name, mark.text, got)
+		}
+	}
+	for _, plain := range []string{"IMP-1", "x", "a - b", "x # y", "`# x`", "\\# x", "1.5 x", "[x](y)"} {
+		if got := blocksOf(plain); len(got) != 0 {
+			t.Errorf("%q opens %v", plain, got)
+		}
+	}
+	if got := anyHeading("- # x\n  - ## y\n> # z\n# w\nno # heading\n"); got != 4 {
+		t.Errorf("anyHeading counts %d, want 4", got)
+	}
+}

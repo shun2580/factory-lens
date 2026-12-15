@@ -86,7 +86,10 @@ func thresholdPercent(value any) string {
 var lineEnds = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ")
 
 // escape writes a text of the input into a line or a cell of a table: it keeps on one line, and a character that would end the
-// cell or start a code span, a link or a tag is written as itself behind a backslash.
+// cell or start a code span, a link or a tag is written as itself behind a backslash. It does nothing about a mark that
+// starts a block (a heading, a list, a quotation, a break, a fence, code by indent) or that ends a heading, because such a
+// mark counts only at the start of a line or at the end of a heading: a text that is the first thing of a line, or that is in
+// a heading, is written with code, not with escape.
 func escape(text string) string {
 	return strings.NewReplacer(
 		"\r\n", " ", "\n", " ", "\r", " ",
@@ -170,16 +173,18 @@ var (
 	markLabels   = map[string]string{"out_of_category": "区分外", "product_not_in_rules": "規則に無い製品"}
 )
 
+// label gives the words of a name of the schema. The schema holds every name to a list, so the name that is not in the map
+// does not happen; it is escaped all the same, as a text of the input would be.
 func label(labels map[string]string, key string) string {
 	if text, ok := labels[key]; ok {
 		return text
 	}
-	return key
+	return escape(key)
 }
 
 func reasonText(value any) string {
-	code := word(value)
-	return label(reasonLabels, code) + "(" + code + ")"
+	reason := word(value)
+	return label(reasonLabels, reason) + "(" + escape(reason) + ")"
 }
 
 // cell writes one value of the report: a time in Japan time, a task as a link, a value that is not given with its reason.
@@ -522,9 +527,11 @@ func (r *renderer) comparisons(t map[string]any) {
 			r.blank()
 		}
 		for _, group := range groups {
+			// An id is the first thing of this line, so it is written as code: nothing in it can start a block (a heading, a
+			// list, a quotation, a break, a fence, code by indent) after the mark of the list.
 			var ids []string
 			for _, id := range items(obj(group)["improvement_ids"]) {
-				ids = append(ids, escape(word(id)))
+				ids = append(ids, code(word(id)))
 			}
 			r.line("- %s", strings.Join(ids, "・"))
 		}
@@ -533,7 +540,8 @@ func (r *renderer) comparisons(t map[string]any) {
 }
 
 func (r *renderer) improvement(m map[string]any) {
-	r.heading(3, "改善 "+escape(word(m["improvement_id"])))
+	// The id is at the end of the heading, so it is written as code: a text that ends in # would end the heading there.
+	r.heading(3, "改善 "+code(word(m["improvement_id"])))
 	g := obj(m["gaps"])
 	r.line("- 対象工程: %s", label(stageLabels, word(m["target_stage"])))
 	r.line("- 効いた時刻: %s(%s)", cell(m["effective_at"]), label(sourceLabels, word(m["effective_at_source"])))
