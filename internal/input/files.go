@@ -91,9 +91,13 @@ func (c checker) task(task map[string]any, where string, index taskIndex) error 
 	if err != nil {
 		return err
 	}
-	for name, required := range map[string]bool{"merged_at": state == "merged", "closed_at": state == "closed_unmerged"} {
-		if _, present := task[name]; present || required {
-			if err := c.time(task, where, name, true); err != nil {
+	// The two times are checked in this order, so that a task with both of them broken is refused with the same line every time.
+	for _, field := range []struct {
+		name     string
+		required bool
+	}{{"merged_at", state == "merged"}, {"closed_at", state == "closed_unmerged"}} {
+		if _, present := task[field.name]; present || field.required {
+			if err := c.time(task, where, field.name, true); err != nil {
 				return err
 			}
 		}

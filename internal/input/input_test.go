@@ -317,3 +317,18 @@ func TestUnknownValuesAreReadOnlyWhereTheSpecificationAllowsThem(t *testing.T) {
 		})
 	}
 }
+
+// TestRefusalOfTwoBrokenTimesDoesNotDependOnTheOrderOfAMap holds that a task whose merge time and closing time are both
+// broken is refused with the same line every time: the merge time is checked first, then the closing time. (The checks once
+// ran in the order in which Go happens to give the members of a map, which changes from run to run.)
+func TestRefusalOfTwoBrokenTimesDoesNotDependOnTheOrderOfAMap(t *testing.T) {
+	dir := copyInputs(t)
+	edit(t, dir, "measurement.json", `"merged_at": "2026-01-03T06:00:00Z",`, `"merged_at": "yesterday",`+"\n      "+`"closed_at": "tomorrow",`)
+	const want = "measurement.json: tasks[0].merged_at: not a time in RFC 3339"
+	for i := 0; i < 200; i++ {
+		_, err := load(dir)
+		if got := reason(t, dir, err); got != want {
+			t.Fatalf("run %d refused with %q, want %q", i, got, want)
+		}
+	}
+}
