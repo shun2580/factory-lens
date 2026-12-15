@@ -302,6 +302,14 @@ func (c checker) version(object map[string]any) (string, error) {
 		text, ok = number.String(), true
 	}
 	if !ok || text != SupportedVersion {
+		// A version that is a text, a number or a truth value is written as it is. An object or a list is not: only its type is
+		// named, so that nothing of what it holds reaches the line.
+		switch value.(type) {
+		case map[string]any:
+			return "", c.refuse("schema_version", "the version is not supported: it is an object (supported: %s)", SupportedVersion)
+		case []any:
+			return "", c.refuse("schema_version", "the version is not supported: it is a list (supported: %s)", SupportedVersion)
+		}
 		return "", c.refuse("schema_version", "the version %v is not supported (supported: %s)", value, SupportedVersion)
 	}
 	return text, nil

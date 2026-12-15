@@ -419,3 +419,38 @@ func TestRefusalWritesEveryControlCharacterAsAnEscape(t *testing.T) {
 		}
 	}
 }
+
+// TestRefusalOfAVersionThatHoldsMoreThanATextNamesOnlyItsType holds that a schema_version that is an object or a list is
+// refused with the name of its type and nothing of what it holds, and that a version that is a text, a number or a truth
+// value is still written as it was (TestInputsAreRefused compares those lines byte for byte).
+func TestRefusalOfAVersionThatHoldsMoreThanATextNamesOnlyItsType(t *testing.T) {
+	const secret = "SECRET-WORD-OF-THE-VERSION"
+	cases := []struct{ name, file, old, replacement, want string }{
+		{"object in JSON", "measurement.json", `"schema_version": "1"`, `"schema_version": {"inner": "` + secret + `", "more": [1, 2]}`,
+			"measurement.json: schema_version: the version is not supported: it is an object (supported: 1)"},
+		{"list in JSON", "measurement.json", `"schema_version": "1"`, `"schema_version": ["` + secret + `", {"a": "b"}]`,
+			"measurement.json: schema_version: the version is not supported: it is a list (supported: 1)"},
+		{"empty object in JSON", "measurement.json", `"schema_version": "1"`, `"schema_version": {}`,
+			"measurement.json: schema_version: the version is not supported: it is an object (supported: 1)"},
+		{"object in YAML", "ledger.yaml", `schema_version: "1"`, "schema_version:\n  inner: " + secret,
+			"ledger.yaml: schema_version: the version is not supported: it is an object (supported: 1)"},
+		{"list in YAML", "improvements.yaml", `schema_version: "1"`, "schema_version:\n  - " + secret,
+			"improvements.yaml: schema_version: the version is not supported: it is a list (supported: 1)"},
+		{"truth value", "measurement.json", `"schema_version": "1"`, `"schema_version": true`,
+			"measurement.json: schema_version: the version true is not supported (supported: 1)"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := copyInputs(t)
+			edit(t, dir, c.file, c.old, c.replacement)
+			_, err := load(dir)
+			got := reason(t, dir, err)
+			if strings.Contains(got, secret) || strings.Contains(got, "inner") {
+				t.Fatalf("the reason holds what the version holds: %q", got)
+			}
+			if got != c.want {
+				t.Fatalf("the reason is\n  %q\nwant\n  %q", got, c.want)
+			}
+		})
+	}
+}
