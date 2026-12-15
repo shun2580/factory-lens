@@ -35,7 +35,8 @@ func newWorkspace(t *testing.T) *workspace {
 			t.Fatal(err)
 		}
 	}
-	return &workspace{t: t, dir: dir, jsonOut: filepath.Join(dir, "out", "report.json"), markdownOut: filepath.Join(dir, "out", "report.md")}
+	out := t.TempDir()
+	return &workspace{t: t, dir: dir, jsonOut: filepath.Join(out, "report.json"), markdownOut: filepath.Join(out, "report.md")}
 }
 
 func (w *workspace) edit(name, old, replacement string) {
@@ -89,9 +90,6 @@ func (w *workspace) args(change map[string]string) []string {
 
 func (w *workspace) run(change map[string]string) (status int, stdout, stderr string) {
 	w.t.Helper()
-	if err := os.MkdirAll(filepath.Dir(w.jsonOut), 0o750); err != nil {
-		w.t.Fatal(err)
-	}
 	var out, errOut bytes.Buffer
 	status = run(w.args(change), &out, &errOut)
 	return status, out.String(), errOut.String()
