@@ -39,11 +39,38 @@ type Refusal struct {
 	File, Where, Reason string
 }
 
+// Error is the one line. The text of an input may reach it (an id, a version, a repository), and a text of an input can hold
+// a line end, so the line is written with every control character as a visible escape; no input can add a line to the
+// output of the command. A text without a control character is not changed.
 func (r *Refusal) Error() string {
 	if r.Where == "" {
-		return r.File + ": " + r.Reason
+		return visible(r.File + ": " + r.Reason)
 	}
-	return r.File + ": " + r.Where + ": " + r.Reason
+	return visible(r.File + ": " + r.Where + ": " + r.Reason)
+}
+
+// visible writes the control characters of a text as escapes: a line end, a carriage return and a tab by their letter, any
+// other character of C0 and C1, DEL, and the line and paragraph separators of Unicode (U+2028 and U+2029) by their code.
+// The backslash is not escaped, so a line of a refusal that holds none of these is the line that it was.
+func visible(text string) string {
+	var out strings.Builder
+	for _, r := range text {
+		switch {
+		case r == '\n':
+			out.WriteString(`\n`)
+		case r == '\r':
+			out.WriteString(`\r`)
+		case r == '\t':
+			out.WriteString(`\t`)
+		case r < 0x20 || r == 0x7f:
+			fmt.Fprintf(&out, `\x%02x`, r)
+		case r >= 0x80 && r <= 0x9f, r == 0x2028, r == 0x2029:
+			fmt.Fprintf(&out, `\u%04x`, r)
+		default:
+			out.WriteRune(r)
+		}
+	}
+	return out.String()
 }
 
 // Load reads and checks the four files, in the order measurement, ledger, escalations, improvements, and then the

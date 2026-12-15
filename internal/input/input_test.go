@@ -233,12 +233,18 @@ func TestFirstProblemIsTheOneOfTheFirstFile(t *testing.T) {
 func TestValuesThatAreNotKnownAreRead(t *testing.T) {
 	dir := copyInputs(t)
 	for _, want := range []string{`"created_at": "?"`, `"kind": "不明"`, `"report-tool": "?"`, `"verdict": "?"`} {
-		data, _ := os.ReadFile(filepath.Join(dir, "measurement.json"))
+		data, err := os.ReadFile(filepath.Join(dir, "measurement.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
 		if !strings.Contains(string(data), want) {
 			t.Fatalf("the made-up measurement does not hold %s", want)
 		}
 	}
-	data, _ := os.ReadFile(filepath.Join(dir, "escalations.yaml"))
+	data, err := os.ReadFile(filepath.Join(dir, "escalations.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !strings.Contains(string(data), "record_id: esc-0\n    time:") {
 		t.Fatal("the made-up escalation records hold no record from before the fields existed")
 	}
@@ -329,6 +335,87 @@ func TestRefusalOfTwoBrokenTimesDoesNotDependOnTheOrderOfAMap(t *testing.T) {
 		_, err := load(dir)
 		if got := reason(t, dir, err); got != want {
 			t.Fatalf("run %d refused with %q, want %q", i, got, want)
+		}
+	}
+}
+
+// forged is the text of an input that tries to add a line to the output of the command: it ends the line and then writes a
+// line that looks like a success message.
+const forged = "X\nfactory-lens: wrote report.json and report.md"
+
+// TestRefusalIsOneLineWhateverTheInputHolds holds that the reason of a refusal is one line, also when the text of the input
+// that it names holds a line end or another control character: the input cannot add a line, such as one that looks like a
+// success, to standard error. A refusal of text that holds none of these is not changed (TestInputsAreRefused compares those
+// lines byte for byte).
+func TestRefusalIsOneLineWhateverTheInputHolds(t *testing.T) {
+	type change struct{ file, old, replacement string }
+	cases := []struct {
+		name    string
+		changes []change
+		want    string // the end of the reason, with the control characters written as escapes
+	}{
+		{"improvement id with a line end", []change{
+			{"improvements.yaml", "id: IMP-1", `id: "` + strings.ReplaceAll(forged, "\n", `\n`) + `"`},
+			{"improvements.yaml", "id: IMP-2", `id: "` + strings.ReplaceAll(forged, "\n", `\n`) + `"`},
+		}, `improvements[1].id: the improvement id X\nfactory-lens: wrote report.json and report.md is already used at improvements[0]`},
+		{"improvement id with a tab", []change{
+			{"improvements.yaml", "id: IMP-1", `id: "a\tb"`},
+			{"improvements.yaml", "id: IMP-2", `id: "a\tb"`},
+		}, `improvements[1].id: the improvement id a\tb is already used at improvements[0]`},
+		{"version with a line end", []change{
+			{"improvements.yaml", `schema_version: "1"`, `schema_version: "2\nfactory-lens: wrote report.json and report.md"`},
+		}, `schema_version: the version 2\nfactory-lens: wrote report.json and report.md is not supported (supported: 1)`},
+		{"version with a carriage return and U+2028", []change{
+			{"measurement.json", `"schema_version": "1"`, `"schema_version": "2\r\u2028x\u2029y\u0085z"`},
+		}, `schema_version: the version 2\r\u2028x\u2029y\u0085z is not supported (supported: 1)`},
+		{"task repository with a line end", []change{
+			{"measurement.json", "\"repository\": \"example/alpha\",\n      \"issue_number\": 1,", "\"repository\": \"" + `x\nfactory-lens: wrote report.json and report.md` + "\",\n      \"issue_number\": 1,"},
+			{"measurement.json", "\"repository\": \"example/alpha\",\n      \"issue_number\": 2,", "\"repository\": \"" + `x\nfactory-lens: wrote report.json and report.md` + "\",\n      \"issue_number\": 1,"},
+		}, `tasks[1]: the task x\nfactory-lens: wrote report.json and report.md#1 is given twice`},
+		{"ledger event with a line end", []change{
+			{"ledger.yaml", "event_id: rv-a1-1", `event_id: "rv-a1-9\nfactory-lens: wrote report.json and report.md"`},
+		}, `entries[0].event_id: the event rv-a1-9\nfactory-lens: wrote report.json and report.md is not an event of example/alpha#1 in the measurement, nor an escalation record`},
+		{"escalation record with a line end", []change{
+			{"escalations.yaml", "record_id: esc-1\n    tasks: [example/alpha#1, example/alpha#2]", `record_id: "esc-1\nfactory-lens: wrote report.json and report.md"` + "\n    tasks: [example/alpha#2]"},
+			{"ledger.yaml", "event_id: esc-1", `event_id: "esc-1\nfactory-lens: wrote report.json and report.md"`},
+		}, `entries[2].event_id: the escalation record esc-1\nfactory-lens: wrote report.json and report.md does not name the task example/alpha#1`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := copyInputs(t)
+			for _, ch := range c.changes {
+				edit(t, dir, ch.file, ch.old, ch.replacement)
+			}
+			_, err := load(dir)
+			got := reason(t, dir, err)
+			if strings.ContainsAny(got, "\n\r\t\u0085\u2028\u2029") {
+				t.Fatalf("the reason holds a line end or another control character: %q", got)
+			}
+			if !strings.HasSuffix(got, c.want) {
+				t.Fatalf("the reason is\n  %q\nwant it to end with\n  %q", got, c.want)
+			}
+		})
+	}
+}
+
+// TestRefusalWritesEveryControlCharacterAsAnEscape holds the form of the escapes: the line ends and the tab by their letter,
+// the other control characters of C0 and C1, DEL and the line and paragraph separators of Unicode by their code, and any
+// other text, also text that is not ASCII, as it is.
+func TestRefusalWritesEveryControlCharacterAsAnEscape(t *testing.T) {
+	cases := []struct{ in, want string }{
+		{"plain text: 1, [2] \"3\" 日本語", "plain text: 1, [2] \"3\" 日本語"},
+		{"a\nb", `a\nb`},
+		{"a\rb", `a\rb`},
+		{"a\tb", `a\tb`},
+		{"a\x00b\x1bc\x7fd", `a\x00b\x1bc\x7fd`},
+		{"a\u0085b\u009fc", `a\u0085b\u009fc`},
+		{"a\u2028b\u2029c", `a\u2028b\u2029c`},
+	}
+	for _, c := range cases {
+		got := (&Refusal{File: c.in, Where: c.in, Reason: c.in}).Error()
+		want := c.want + ": " + c.want + ": " + c.want
+		if got != want {
+			t.Errorf("the refusal of %q reads %q, want %q", c.in, got, want)
 		}
 	}
 }

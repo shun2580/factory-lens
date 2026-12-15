@@ -173,14 +173,26 @@ func TestSameInputsGiveTheSameReports(t *testing.T) {
 	if status, _, stderr := w.run(nil); status != 0 {
 		t.Fatalf("status %d: %s", status, stderr)
 	}
-	firstJSON, _ := os.ReadFile(w.jsonOut)
-	firstMarkdown, _ := os.ReadFile(w.markdownOut)
+	firstJSON, err := os.ReadFile(w.jsonOut)
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstMarkdown, err := os.ReadFile(w.markdownOut)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for i := 0; i < 5; i++ {
 		if status, _, stderr := w.run(nil); status != 0 {
 			t.Fatalf("status %d: %s", status, stderr)
 		}
-		secondJSON, _ := os.ReadFile(w.jsonOut)
-		secondMarkdown, _ := os.ReadFile(w.markdownOut)
+		secondJSON, err := os.ReadFile(w.jsonOut)
+		if err != nil {
+			t.Fatal(err)
+		}
+		secondMarkdown, err := os.ReadFile(w.markdownOut)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if !bytes.Equal(firstJSON, secondJSON) || !bytes.Equal(firstMarkdown, secondMarkdown) {
 			t.Fatal("the same inputs gave different reports")
 		}
@@ -192,7 +204,10 @@ func TestThresholdsAreTheOnesGiven(t *testing.T) {
 	if status, _, stderr := w.run(map[string]string{"unclassified-threshold": "0.5", "min-tasks-per-side": "3"}); status != 0 {
 		t.Fatalf("status %d: %s", status, stderr)
 	}
-	document, _ := os.ReadFile(w.jsonOut)
+	document, err := os.ReadFile(w.jsonOut)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !strings.Contains(string(document), `"unclassified_ratio": 0.5,`) || !strings.Contains(string(document), `"min_tasks_per_side": 3`) {
 		t.Fatalf("the thresholds that were given are not in the report:\n%s", document)
 	}
@@ -236,12 +251,19 @@ func TestRefusedRunLeavesTheOldReportsAlone(t *testing.T) {
 	if status, _, stderr := w.run(nil); status != 0 {
 		t.Fatalf("status %d: %s", status, stderr)
 	}
-	before, _ := os.ReadFile(w.jsonOut)
+	before, err := os.ReadFile(w.jsonOut)
+	if err != nil {
+		t.Fatal(err)
+	}
 	w.edit("improvements.yaml", "id: IMP-2", "id: IMP-1")
 	if status, _, _ := w.run(nil); status != exitRefused {
 		t.Fatalf("status %d", status)
 	}
-	if after, _ := os.ReadFile(w.jsonOut); !bytes.Equal(before, after) {
+	after, err := os.ReadFile(w.jsonOut)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) {
 		t.Fatal("a refused run changed the report of an earlier run")
 	}
 }
@@ -340,9 +362,15 @@ func TestReportThatBreaksTheChecksIsNotWritten(t *testing.T) {
 	}
 	tasks := root["tasks"].([]any)
 	tasks[0], tasks[1] = tasks[1], tasks[0]
-	outOfOrder, _ := json.Marshal(root)
+	outOfOrder, err := json.Marshal(root)
+	if err != nil {
+		t.Fatal(err)
+	}
 	delete(root, "run")
-	noRun, _ := json.Marshal(root)
+	noRun, err := json.Marshal(root)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	defer func(original func(report.Conditions) ([]byte, error)) { frame = original }(frame)
 	for _, c := range []struct {
@@ -377,5 +405,29 @@ func TestEveryStatusIsDistinct(t *testing.T) {
 	}
 	if exitOK != 0 {
 		t.Fatal("success is not 0")
+	}
+}
+
+// TestRefusalOfTextWithALineEndIsOneLineOnStandardError holds that an input cannot add a line to standard error: an
+// improvement id that holds a line end and then the words of a success message is refused with one line, in which the line
+// end is written as an escape.
+func TestRefusalOfTextWithALineEndIsOneLineOnStandardError(t *testing.T) {
+	w := newWorkspace(t)
+	forged := `"X\nfactory-lens: wrote report.json and report.md"`
+	w.edit("improvements.yaml", "id: IMP-1", "id: "+forged)
+	w.edit("improvements.yaml", "id: IMP-2", "id: "+forged)
+	status, stdout, stderr := w.run(nil)
+	if status != exitRefused {
+		t.Fatalf("status %d, want %d", status, exitRefused)
+	}
+	want := "factory-lens: refused: " + filepath.Join(w.dir, `improvements.yaml: improvements[1].id: the improvement id X\nfactory-lens: wrote report.json and report.md is already used at improvements[0]`) + "\n"
+	if stderr != want {
+		t.Fatalf("standard error\n  %q\nwant\n  %q", stderr, want)
+	}
+	if n := strings.Count(stderr, "\n"); n != 1 {
+		t.Fatalf("standard error holds %d line ends, want 1", n)
+	}
+	if stdout != "" || w.wrote() {
+		t.Fatalf("standard output %q, or a report was written", stdout)
 	}
 }
