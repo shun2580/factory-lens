@@ -1,0 +1,656 @@
+{
+  "report_version": 1,
+  "run": {
+    "inputs": {
+      "measurement": {
+        "path": "measurement.json",
+        "schema_version": "1"
+      },
+      "ledger": {
+        "path": "ledger.yaml",
+        "schema_version": "1"
+      },
+      "escalations": {
+        "path": "escalations.yaml",
+        "schema_version": "1"
+      },
+      "improvements": {
+        "path": "improvements.yaml",
+        "schema_version": "1"
+      },
+      "factory_history": {
+        "path": "factory-repository"
+      }
+    },
+    "counting_rules_version": "example-1",
+    "thresholds": {
+      "unclassified_ratio": 0.2,
+      "min_tasks_per_side": 5
+    },
+    "period": {
+      "start": "2026-01-01T00:00:00Z"
+    },
+    "observed_as_of": "2026-03-31T00:00:00Z"
+  },
+  "classification": {
+    "needing_classification": 8,
+    "unclassified": 1,
+    "unclassified_ratio": 0.125,
+    "over_threshold": false
+  },
+  "exclusions": [
+    {
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 3,
+        "url": "https://github.com/example/alpha/issues/3"
+      },
+      "reason": "multiple_pull_requests"
+    },
+    {
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 4,
+        "url": "https://github.com/example/alpha/issues/4"
+      },
+      "reason": "spans_period_start"
+    }
+  ],
+  "missing": [
+    {
+      "field": "detected_stage",
+      "reason": "no_stage_field",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 2,
+        "url": "https://github.com/example/alpha/issues/2"
+      },
+      "event_id": "ev-09"
+    },
+    {
+      "field": "time",
+      "reason": "no_record",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 2,
+        "url": "https://github.com/example/alpha/issues/2"
+      },
+      "event_id": "ev-09"
+    },
+    {
+      "field": "merged_at",
+      "reason": "unknown_value",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 2,
+        "url": "https://github.com/example/alpha/issues/2"
+      }
+    },
+    {
+      "field": "task",
+      "reason": "no_task_field",
+      "task": {
+        "status": "missing",
+        "reason": "no_task_field"
+      },
+      "event_id": "ev-10"
+    }
+  ],
+  "tables": {
+    "stages": {
+      "status": "shown",
+      "gaps": {
+        "missing": 2,
+        "unclassified": 1,
+        "excluded": 2
+      },
+      "rows": {
+        "task_description": {
+          "cause": {
+            "review_rejection": {
+              "count": 5,
+              "share": 1.0
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "no_events"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": 0.0
+            },
+            "exception_intervention": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "no_events"
+              }
+            }
+          },
+          "detected": {
+            "review_rejection": {
+              "count": 0,
+              "share": 0.0
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "no_events"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": 0.0
+            }
+          }
+        },
+        "ai_review": {
+          "cause": {
+            "review_rejection": {
+              "count": 0,
+              "share": 0.0
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "no_events"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": 0.0
+            },
+            "exception_intervention": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "no_events"
+              }
+            }
+          },
+          "detected": {
+            "review_rejection": {
+              "count": 6,
+              "share": 1.0
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "no_events"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": 0.0
+            }
+          }
+        },
+        "ci": {
+          "cause": {
+            "review_rejection": {
+              "count": 0,
+              "share": 0.0
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "no_events"
+              }
+            },
+            "escalation": {
+              "count": 2,
+              "share": 1.0
+            },
+            "exception_intervention": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "no_events"
+              }
+            }
+          },
+          "detected": {
+            "review_rejection": {
+              "count": 0,
+              "share": 0.0
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "no_events"
+              }
+            },
+            "escalation": {
+              "count": 1,
+              "share": 1.0
+            }
+          }
+        },
+        "agent_implementation": {
+          "cause": {
+            "review_rejection": {
+              "count": 0,
+              "share": 0.0
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "no_events"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": 0.0
+            },
+            "exception_intervention": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "no_events"
+              }
+            }
+          },
+          "detected": {
+            "review_rejection": {
+              "count": 0,
+              "share": 0.0
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "no_events"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": 0.0
+            }
+          }
+        },
+        "other": {
+          "detected": {
+            "review_rejection": {
+              "count": 0,
+              "share": 0.0
+            },
+            "ci_failure": {
+              "count": 0,
+              "share": {
+                "status": "not_shown",
+                "reason": "no_events"
+              }
+            },
+            "escalation": {
+              "count": 0,
+              "share": 0.0
+            }
+          }
+        }
+      },
+      "escalations": {
+        "counted_per_task": 2,
+        "records": 2
+      }
+    },
+    "cause_by_detected": {
+      "status": "shown",
+      "gaps": {
+        "missing": 1,
+        "unclassified": 1,
+        "excluded": 2
+      },
+      "cells": [
+        {
+          "cause_stage": "task_description",
+          "detected_stage": "ai_review",
+          "count": 5
+        },
+        {
+          "cause_stage": "ci",
+          "detected_stage": "ci",
+          "count": 1
+        }
+      ]
+    },
+    "review_cannot_decide": {
+      "status": "shown",
+      "gaps": {
+        "missing": 0,
+        "unclassified": 1,
+        "excluded": 2
+      },
+      "count": 0,
+      "by_cause_stage": {
+        "task_description": {
+          "count": 0,
+          "share": {
+            "status": "not_shown",
+            "reason": "no_events"
+          }
+        },
+        "ai_review": {
+          "count": 0,
+          "share": {
+            "status": "not_shown",
+            "reason": "no_events"
+          }
+        },
+        "ci": {
+          "count": 0,
+          "share": {
+            "status": "not_shown",
+            "reason": "no_events"
+          }
+        },
+        "agent_implementation": {
+          "count": 0,
+          "share": {
+            "status": "not_shown",
+            "reason": "no_events"
+          }
+        }
+      }
+    },
+    "intervention_kinds": {
+      "status": "shown",
+      "gaps": {
+        "missing": 0,
+        "unclassified": 0,
+        "excluded": 2
+      },
+      "routine": [
+        {
+          "kind": "merge",
+          "count": 1
+        },
+        {
+          "kind": "task_approval",
+          "count": 1
+        }
+      ],
+      "exception": []
+    },
+    "lead_time": {
+      "status": "shown",
+      "gaps": {
+        "missing": 1,
+        "unclassified": 0,
+        "excluded": 2
+      },
+      "tasks": [
+        {
+          "task": {
+            "repository": "example/alpha",
+            "issue_number": 1,
+            "url": "https://github.com/example/alpha/issues/1"
+          },
+          "lead_time_seconds": 108000
+        },
+        {
+          "task": {
+            "repository": "example/alpha",
+            "issue_number": 2,
+            "url": "https://github.com/example/alpha/issues/2"
+          },
+          "lead_time_seconds": {
+            "status": "missing",
+            "reason": "unknown_value"
+          }
+        }
+      ],
+      "median_seconds": 108000,
+      "closed_unmerged": {
+        "count": 1,
+        "tasks": [
+          {
+            "repository": "example/alpha",
+            "issue_number": 5,
+            "url": "https://github.com/example/alpha/issues/5"
+          }
+        ]
+      }
+    },
+    "ci_rerun_passes": {
+      "status": "shown",
+      "gaps": {
+        "missing": 0,
+        "unclassified": 0,
+        "excluded": 2
+      },
+      "by_repository": []
+    },
+    "post_merge_fixes": {
+      "status": "shown",
+      "gaps": {
+        "missing": 1,
+        "unclassified": 0,
+        "excluded": 2
+      },
+      "rows": [
+        {
+          "method": "human",
+          "category": {
+            "name": "docs"
+          },
+          "merged": 1,
+          "observing": 0,
+          "n": 1,
+          "fixed": 0,
+          "ratio": {
+            "status": "not_shown",
+            "reason": "n_below_threshold"
+          }
+        }
+      ]
+    }
+  },
+  "comparisons": {
+    "status": "not_shown",
+    "reason": "no_data",
+    "gaps": {
+      "missing": 3,
+      "unclassified": 1,
+      "excluded": 2
+    }
+  },
+  "events": [
+    {
+      "event_id": "ev-01",
+      "type": "routine_intervention",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 1,
+        "url": "https://github.com/example/alpha/issues/1"
+      },
+      "time": "2026-01-01T01:00:00Z",
+      "kind": "task_approval"
+    },
+    {
+      "event_id": "ev-02",
+      "type": "review_rejection",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 1,
+        "url": "https://github.com/example/alpha/issues/1"
+      },
+      "time": "2026-01-01T02:00:00Z",
+      "cause_stage": "task_description",
+      "detected_stage": "ai_review"
+    },
+    {
+      "event_id": "ev-03",
+      "type": "review_rejection",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 1,
+        "url": "https://github.com/example/alpha/issues/1"
+      },
+      "time": "2026-01-01T03:00:00Z",
+      "cause_stage": "task_description",
+      "detected_stage": "ai_review"
+    },
+    {
+      "event_id": "ev-04",
+      "type": "review_rejection",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 1,
+        "url": "https://github.com/example/alpha/issues/1"
+      },
+      "time": "2026-01-01T04:00:00Z",
+      "cause_stage": "task_description",
+      "detected_stage": "ai_review"
+    },
+    {
+      "event_id": "ev-05",
+      "type": "review_rejection",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 1,
+        "url": "https://github.com/example/alpha/issues/1"
+      },
+      "time": "2026-01-01T05:00:00Z",
+      "cause_stage": "task_description",
+      "detected_stage": "ai_review"
+    },
+    {
+      "event_id": "ev-06",
+      "type": "review_rejection",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 1,
+        "url": "https://github.com/example/alpha/issues/1"
+      },
+      "time": "2026-01-01T06:00:00Z",
+      "cause_stage": "task_description",
+      "detected_stage": "ai_review"
+    },
+    {
+      "event_id": "ev-07",
+      "type": "routine_intervention",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 1,
+        "url": "https://github.com/example/alpha/issues/1"
+      },
+      "time": "2026-01-02T06:00:00Z",
+      "kind": "merge"
+    },
+    {
+      "event_id": "ev-08",
+      "type": "review_rejection",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 2,
+        "url": "https://github.com/example/alpha/issues/2"
+      },
+      "time": "2026-01-02T02:00:00Z",
+      "cause_stage": {
+        "status": "unclassified",
+        "reason": "no_ledger_entry"
+      },
+      "detected_stage": "ai_review"
+    },
+    {
+      "event_id": "ev-09",
+      "type": "escalation",
+      "task": {
+        "repository": "example/alpha",
+        "issue_number": 2,
+        "url": "https://github.com/example/alpha/issues/2"
+      },
+      "time": {
+        "status": "missing",
+        "reason": "no_record"
+      },
+      "record_id": "esc-1",
+      "cause_stage": "ci",
+      "detected_stage": {
+        "status": "missing",
+        "reason": "no_stage_field"
+      }
+    },
+    {
+      "event_id": "ev-10",
+      "type": "escalation",
+      "task": {
+        "status": "missing",
+        "reason": "no_task_field"
+      },
+      "time": "2026-01-03T00:00:00Z",
+      "record_id": "esc-2",
+      "cause_stage": "ci",
+      "detected_stage": "ci"
+    }
+  ],
+  "tasks": [
+    {
+      "ref": {
+        "repository": "example/alpha",
+        "issue_number": 1,
+        "url": "https://github.com/example/alpha/issues/1"
+      },
+      "state": "merged",
+      "created_at": "2026-01-01T00:00:00Z",
+      "merged_at": "2026-01-02T06:00:00Z",
+      "merge": {
+        "method": "human",
+        "category": {
+          "name": "docs"
+        },
+        "rules_commit": "0000000000000000000000000000000000000000",
+        "post_merge": {
+          "state": "not_fixed",
+          "fixes": []
+        }
+      }
+    },
+    {
+      "ref": {
+        "repository": "example/alpha",
+        "issue_number": 2,
+        "url": "https://github.com/example/alpha/issues/2"
+      },
+      "state": "merged",
+      "created_at": "2026-01-02T00:00:00Z",
+      "merged_at": {
+        "status": "missing",
+        "reason": "unknown_value"
+      },
+      "merge": {
+        "method": "human",
+        "category": {
+          "mark": "out_of_category"
+        },
+        "rules_commit": "0000000000000000000000000000000000000000",
+        "post_merge": {
+          "state": {
+            "status": "missing",
+            "reason": "unknown_value"
+          },
+          "fixes": []
+        }
+      }
+    },
+    {
+      "ref": {
+        "repository": "example/alpha",
+        "issue_number": 5,
+        "url": "https://github.com/example/alpha/issues/5"
+      },
+      "state": "closed_unmerged",
+      "created_at": "2026-01-04T00:00:00Z",
+      "closed_at": "2026-01-05T00:00:00Z"
+    }
+  ]
+}

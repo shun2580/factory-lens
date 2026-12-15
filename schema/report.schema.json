@@ -1,0 +1,831 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "factory-lens report",
+  "description": "Shape of the JSON report of factory-lens (docs/spec.md, section on output). The Markdown report is made from this JSON and from nothing else. Member order: a writer puts report_version and run first. Lists are ordered by repository, then issue number, then time, with entries that have no task or no time after the others; lists without a task are ordered by the key named in their description. A JSON Schema cannot require either order, so the tests of the program do. null is used nowhere: a value that cannot be given is an object with a status and a reason.",
+  "type": "object",
+  "required": ["report_version", "run", "classification", "exclusions", "missing", "tables", "comparisons", "events", "tasks"],
+  "additionalProperties": false,
+  "properties": {
+    "report_version": { "const": 1 },
+    "run": { "$ref": "#/$defs/run" },
+    "classification": { "$ref": "#/$defs/classification" },
+    "exclusions": {
+      "description": "Tasks left out of every table, with the reason.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/exclusion" }
+    },
+    "missing": {
+      "description": "Every value counted as missing, so that a count of missing values can be traced: one entry for each value, so a fix whose started_at is missing has one entry with the field started_at and the merged task. The order is the task (repository, then issue number; entries with no task last), then the time of the event of the entry (entries with no event, or an event with no time, after the others), then event_id (an entry with no event_id after those that have one), then field, each in byte order.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/missingEntry" }
+    },
+    "tables": { "$ref": "#/$defs/tables" },
+    "comparisons": { "$ref": "#/$defs/comparisons" },
+    "events": {
+      "description": "Every counted event. Each count of the tables is traced to its events and their tasks here.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/event" }
+    },
+    "tasks": {
+      "description": "Every task that is not excluded.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/task" }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "count": { "type": "integer", "minimum": 0 },
+    "number": { "type": "number", "minimum": 0 },
+    "time": {
+      "description": "RFC 3339 in UTC, written with Z and whole seconds.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+    },
+
+    "missing": {
+      "description": "A value that the records do not give. It is never written as 0.",
+      "type": "object",
+      "required": ["status", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "const": "missing" },
+        "reason": { "$ref": "#/$defs/missingReason" }
+      }
+    },
+    "missingReason": {
+      "description": "no_record: there is no record. unknown_value: the measurement wrote that it could not get the value. no_stage_field and no_task_field: an escalation record from before the field existed. verdict_indistinguishable: a review round that cannot be told apart as rejection or cannot decide. no_basis: an improvement with no effective time and no commit to stand in for it.",
+      "enum": ["no_record", "unknown_value", "no_stage_field", "no_task_field", "verdict_indistinguishable", "no_basis"]
+    },
+    "unclassified": {
+      "description": "An event that needs a cause stage and has none in the manual ledger.",
+      "type": "object",
+      "required": ["status", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "const": "unclassified" },
+        "reason": { "enum": ["no_ledger_entry"] }
+      }
+    },
+    "notRequired": {
+      "description": "A CI failure that needs no classification: its task has no review rejection, review that could not decide, escalation or exception intervention, and the manual ledger gives it no cause stage. It is counted neither in needing_classification nor as unclassified.",
+      "type": "object",
+      "required": ["status", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "const": "not_required" },
+        "reason": { "enum": ["no_rejection_cannot_decide_escalation_or_exception_in_task"] }
+      }
+    },
+    "notShown": {
+      "description": "A ratio, a value or a table that the report does not give, with the reason. The item stays in the report.",
+      "type": "object",
+      "required": ["status", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "const": "not_shown" },
+        "reason": { "$ref": "#/$defs/notShownReason" }
+      }
+    },
+    "notShownReason": {
+      "enum": ["unclassified_over_threshold", "n_below_threshold", "no_events", "no_data", "no_effective_time"]
+    },
+    "ratio": {
+      "oneOf": [
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "$ref": "#/$defs/notShown" }
+      ]
+    },
+    "timeOrMissing": {
+      "oneOf": [{ "$ref": "#/$defs/time" }, { "$ref": "#/$defs/missing" }]
+    },
+    "textOrMissing": {
+      "oneOf": [{ "$ref": "#/$defs/text" }, { "$ref": "#/$defs/missing" }]
+    },
+
+    "causeStage": {
+      "description": "Task description, AI review, CI, agent implementation.",
+      "enum": ["task_description", "ai_review", "ci", "agent_implementation"]
+    },
+    "detectedStage": {
+      "description": "The four stages, and other for an escalation record whose stage field says so.",
+      "enum": ["task_description", "ai_review", "ci", "agent_implementation", "other"]
+    },
+
+    "task": {
+      "type": "object",
+      "required": ["ref", "state", "created_at"],
+      "additionalProperties": false,
+      "properties": {
+        "ref": { "$ref": "#/$defs/taskRef" },
+        "state": { "enum": ["merged", "closed_unmerged", "open"] },
+        "created_at": { "$ref": "#/$defs/timeOrMissing" },
+        "merged_at": { "$ref": "#/$defs/timeOrMissing" },
+        "closed_at": { "$ref": "#/$defs/timeOrMissing" },
+        "merge": { "$ref": "#/$defs/merge" }
+      }
+    },
+    "taskRef": {
+      "description": "A task is the issue repository#issue_number.",
+      "type": "object",
+      "required": ["repository", "issue_number", "url"],
+      "additionalProperties": false,
+      "properties": {
+        "repository": { "$ref": "#/$defs/text" },
+        "issue_number": { "type": "integer", "minimum": 1 },
+        "url": { "type": "string", "pattern": "^https://github\\.com/" }
+      }
+    },
+    "taskRefOrMissing": {
+      "oneOf": [{ "$ref": "#/$defs/taskRef" }, { "$ref": "#/$defs/missing" }]
+    },
+    "merge": {
+      "type": "object",
+      "required": ["method", "category", "rules_commit", "post_merge"],
+      "additionalProperties": false,
+      "properties": {
+        "method": { "$ref": "#/$defs/mergeMethod" },
+        "category": { "$ref": "#/$defs/category" },
+        "rules_commit": { "$ref": "#/$defs/textOrMissing" },
+        "post_merge": {
+          "type": "object",
+          "required": ["state", "fixes"],
+          "additionalProperties": false,
+          "properties": {
+            "state": {
+              "description": "observing: fewer than 30 days since the merge, so the task is not in the denominator. fixed: a fix started within 30 days of the merge. not_fixed: 30 days have passed and no fix started within them. The missing object (never a default) is written when the records cannot tell which of the three it is: merged_at is missing, or 30 days have passed, no fix is known to have started within them, and a fix has no started_at. Such a task is in none of merged, observing, n and fixed of post_merge_fixes and is counted in the gaps.missing of that table.",
+              "oneOf": [
+                { "enum": ["observing", "fixed", "not_fixed"] },
+                { "$ref": "#/$defs/missing" }
+              ]
+            },
+            "fixes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["source", "started_at", "url"],
+                "additionalProperties": false,
+                "properties": {
+                  "source": { "enum": ["revert", "fix_task"] },
+                  "started_at": { "$ref": "#/$defs/timeOrMissing" },
+                  "url": { "type": "string", "pattern": "^https://github\\.com/" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "mergeMethod": { "enum": ["auto", "human"] },
+    "category": {
+      "description": "A category of the automatic merge rules by name, or one of the two marks. The two marks are rows of their own.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["name"],
+          "additionalProperties": false,
+          "properties": { "name": { "$ref": "#/$defs/text" } }
+        },
+        {
+          "type": "object",
+          "required": ["mark"],
+          "additionalProperties": false,
+          "properties": { "mark": { "enum": ["out_of_category", "product_not_in_rules"] } }
+        }
+      ]
+    },
+
+    "event": {
+      "description": "One review rejection, one review that could not decide, one CI failure, one pass on a rerun, one escalation for one task, or one human intervention. Only the kinds that need a cause stage can carry one.",
+      "oneOf": [
+        { "$ref": "#/$defs/reviewEvent" },
+        { "$ref": "#/$defs/ciFailureEvent" },
+        { "$ref": "#/$defs/ciRerunPassEvent" },
+        { "$ref": "#/$defs/escalationEvent" },
+        { "$ref": "#/$defs/routineInterventionEvent" },
+        { "$ref": "#/$defs/exceptionInterventionEvent" }
+      ]
+    },
+    "causeOrNot": {
+      "oneOf": [{ "$ref": "#/$defs/causeStage" }, { "$ref": "#/$defs/unclassified" }]
+    },
+    "ciCauseOrNot": {
+      "description": "Only a CI failure may need no cause stage. One of a task with a review rejection, review that could not decide, escalation or exception intervention carries the stage of the manual ledger or is unclassified. A JSON Schema cannot compare two events, so the tests hold this.",
+      "oneOf": [
+        { "$ref": "#/$defs/causeStage" },
+        { "$ref": "#/$defs/unclassified" },
+        { "$ref": "#/$defs/notRequired" }
+      ]
+    },
+    "reviewEvent": {
+      "type": "object",
+      "required": ["event_id", "type", "task", "time", "cause_stage", "detected_stage"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "$ref": "#/$defs/text" },
+        "type": { "enum": ["review_rejection", "review_cannot_decide"] },
+        "task": { "$ref": "#/$defs/taskRef" },
+        "time": { "$ref": "#/$defs/timeOrMissing" },
+        "cause_stage": { "$ref": "#/$defs/causeOrNot" },
+        "detected_stage": { "const": "ai_review" }
+      }
+    },
+    "ciFailureEvent": {
+      "type": "object",
+      "required": ["event_id", "type", "task", "time", "cause_stage", "detected_stage"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "$ref": "#/$defs/text" },
+        "type": { "const": "ci_failure" },
+        "task": { "$ref": "#/$defs/taskRef" },
+        "time": { "$ref": "#/$defs/timeOrMissing" },
+        "cause_stage": { "$ref": "#/$defs/ciCauseOrNot" },
+        "detected_stage": { "const": "ci" }
+      }
+    },
+    "ciRerunPassEvent": {
+      "type": "object",
+      "required": ["event_id", "type", "task", "time"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "$ref": "#/$defs/text" },
+        "type": { "const": "ci_rerun_pass" },
+        "task": { "$ref": "#/$defs/taskRef" },
+        "time": { "$ref": "#/$defs/timeOrMissing" }
+      }
+    },
+    "escalationEvent": {
+      "description": "A record that covers several tasks gives one event for each, with the same record_id.",
+      "type": "object",
+      "required": ["event_id", "record_id", "type", "task", "time", "cause_stage", "detected_stage"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "$ref": "#/$defs/text" },
+        "record_id": { "$ref": "#/$defs/text" },
+        "type": { "const": "escalation" },
+        "task": { "$ref": "#/$defs/taskRefOrMissing" },
+        "time": { "$ref": "#/$defs/timeOrMissing" },
+        "cause_stage": { "$ref": "#/$defs/causeOrNot" },
+        "detected_stage": {
+          "oneOf": [{ "$ref": "#/$defs/detectedStage" }, { "$ref": "#/$defs/missing" }]
+        }
+      }
+    },
+    "routineInterventionEvent": {
+      "description": "Approval of the task, approval of the pull request, or merge. No cause stage.",
+      "type": "object",
+      "required": ["event_id", "type", "task", "time", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "$ref": "#/$defs/text" },
+        "type": { "const": "routine_intervention" },
+        "task": { "$ref": "#/$defs/taskRef" },
+        "time": { "$ref": "#/$defs/timeOrMissing" },
+        "kind": { "$ref": "#/$defs/text" }
+      }
+    },
+    "exceptionInterventionEvent": {
+      "description": "Any other human intervention. It has no detected stage.",
+      "type": "object",
+      "required": ["event_id", "type", "task", "time", "kind", "cause_stage"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "$ref": "#/$defs/text" },
+        "type": { "const": "exception_intervention" },
+        "task": { "$ref": "#/$defs/taskRef" },
+        "time": { "$ref": "#/$defs/timeOrMissing" },
+        "kind": { "$ref": "#/$defs/text" },
+        "cause_stage": { "$ref": "#/$defs/causeOrNot" }
+      }
+    },
+
+    "run": {
+      "description": "The conditions of the run, enough to make the same report again.",
+      "type": "object",
+      "required": ["inputs", "counting_rules_version", "thresholds", "period", "observed_as_of"],
+      "additionalProperties": false,
+      "properties": {
+        "inputs": {
+          "type": "object",
+          "required": ["measurement", "ledger", "escalations", "improvements", "factory_history"],
+          "additionalProperties": false,
+          "properties": {
+            "measurement": { "$ref": "#/$defs/versionedInput" },
+            "ledger": { "$ref": "#/$defs/versionedInput" },
+            "escalations": { "$ref": "#/$defs/versionedInput" },
+            "improvements": { "$ref": "#/$defs/versionedInput" },
+            "factory_history": {
+              "description": "The git history has no schema_version.",
+              "type": "object",
+              "required": ["path"],
+              "additionalProperties": false,
+              "properties": { "path": { "$ref": "#/$defs/text" } }
+            }
+          }
+        },
+        "counting_rules_version": { "$ref": "#/$defs/text" },
+        "thresholds": {
+          "type": "object",
+          "required": ["unclassified_ratio", "min_tasks_per_side"],
+          "additionalProperties": false,
+          "properties": {
+            "unclassified_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+            "min_tasks_per_side": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "period": {
+          "description": "The measured period. It has a start, given as an argument, and no end.",
+          "type": "object",
+          "required": ["start"],
+          "additionalProperties": false,
+          "properties": { "start": { "$ref": "#/$defs/time" } }
+        },
+        "observed_as_of": {
+          "description": "The time up to which the 30 days after a merge are counted. It comes from an argument or an input, never from the clock of the machine.",
+          "$ref": "#/$defs/time"
+        }
+      }
+    },
+    "versionedInput": {
+      "type": "object",
+      "required": ["path", "schema_version"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "$ref": "#/$defs/text" },
+        "schema_version": { "$ref": "#/$defs/text" }
+      }
+    },
+    "classification": {
+      "description": "needing_classification counts the review rejections, the reviews that could not decide, the escalations, the exception interventions, and the CI failures of the tasks that have a review rejection, a review that could not decide, an escalation or an exception intervention. unclassified_ratio is unclassified / needing_classification. When over_threshold is true, the shares in the stage table are not shown.",
+      "type": "object",
+      "required": ["needing_classification", "unclassified", "unclassified_ratio", "over_threshold"],
+      "additionalProperties": false,
+      "properties": {
+        "needing_classification": { "$ref": "#/$defs/count" },
+        "unclassified": { "$ref": "#/$defs/count" },
+        "unclassified_ratio": { "$ref": "#/$defs/ratio" },
+        "over_threshold": { "type": "boolean" }
+      }
+    },
+    "gaps": {
+      "description": "Written above every table: how many values or tasks are missing, unclassified or excluded for it. missing counts the entries of the top-level missing list for a value that the table reads, each entry once, and no other: stages and cause_by_detected read the detected_stage and the verdict of a review round, a CI failure or an escalation, and the time of a CI run (the time decides which run of a check on a commit is the last, and only the last result counts), and stages also reads the task of an escalation; review_cannot_decide reads the verdict; intervention_kinds reads none; lead_time reads the created_at and merged_at of a task; ci_rerun_passes reads the task and the time of a CI rerun pass (the time shows that the run passed after a failure); post_merge_fixes reads the merged_at of a task and the started_at of a fix; comparisons, and each improvement in it, read the created_at and merged_at of a task, the detected_stage and the task of an event, and the effective_at of the improvement. An entry that no table reads, such as the time of a review round, of an escalation or of an intervention, is in no gaps.",
+      "type": "object",
+      "required": ["missing", "unclassified", "excluded"],
+      "additionalProperties": false,
+      "properties": {
+        "missing": { "$ref": "#/$defs/count" },
+        "unclassified": { "$ref": "#/$defs/count" },
+        "excluded": { "$ref": "#/$defs/count" }
+      }
+    },
+    "exclusion": {
+      "type": "object",
+      "required": ["task", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "task": { "$ref": "#/$defs/taskRef" },
+        "reason": {
+          "enum": ["multiple_pull_requests", "remade", "other_premise_violation", "verification_label", "outside_period", "spans_period_start"]
+        }
+      }
+    },
+    "missingEntry": {
+      "type": "object",
+      "required": ["field", "reason", "task"],
+      "additionalProperties": false,
+      "properties": {
+        "field": { "$ref": "#/$defs/text" },
+        "reason": { "$ref": "#/$defs/missingReason" },
+        "task": { "$ref": "#/$defs/taskRefOrMissing" },
+        "event_id": { "$ref": "#/$defs/text" }
+      }
+    },
+
+    "tables": {
+      "type": "object",
+      "required": ["stages", "cause_by_detected", "review_cannot_decide", "intervention_kinds", "lead_time", "ci_rerun_passes", "post_merge_fixes"],
+      "additionalProperties": false,
+      "properties": {
+        "stages": { "$ref": "#/$defs/stagesTable" },
+        "cause_by_detected": { "$ref": "#/$defs/crossTable" },
+        "review_cannot_decide": { "$ref": "#/$defs/cannotDecideTable" },
+        "intervention_kinds": { "$ref": "#/$defs/kindsTable" },
+        "lead_time": { "$ref": "#/$defs/leadTimeTable" },
+        "ci_rerun_passes": { "$ref": "#/$defs/rerunTable" },
+        "post_merge_fixes": { "$ref": "#/$defs/postMergeTable" }
+      }
+    },
+    "tableNotShown": {
+      "description": "A table that is not given stays in the report with its reason and its gaps.",
+      "type": "object",
+      "required": ["status", "reason", "gaps"],
+      "additionalProperties": false,
+      "properties": {
+        "status": { "const": "not_shown" },
+        "reason": { "$ref": "#/$defs/notShownReason" },
+        "gaps": { "$ref": "#/$defs/gaps" }
+      }
+    },
+    "cell": {
+      "description": "share is the count divided by the total of its column (over the rows of the table).",
+      "type": "object",
+      "required": ["count", "share"],
+      "additionalProperties": false,
+      "properties": {
+        "count": { "$ref": "#/$defs/count" },
+        "share": { "$ref": "#/$defs/ratio" }
+      }
+    },
+    "causeColumns": {
+      "description": "The column ci_failure counts only the CI failures of the tasks that have a review rejection, a review that could not decide, an escalation or an exception intervention.",
+      "type": "object",
+      "required": ["review_rejection", "ci_failure", "escalation", "exception_intervention"],
+      "additionalProperties": false,
+      "properties": {
+        "review_rejection": { "$ref": "#/$defs/cell" },
+        "ci_failure": { "$ref": "#/$defs/cell" },
+        "escalation": { "$ref": "#/$defs/cell" },
+        "exception_intervention": { "$ref": "#/$defs/cell" }
+      }
+    },
+    "detectedColumns": {
+      "description": "Human interventions have no detected stage.",
+      "type": "object",
+      "required": ["review_rejection", "ci_failure", "escalation"],
+      "additionalProperties": false,
+      "properties": {
+        "review_rejection": { "$ref": "#/$defs/cell" },
+        "ci_failure": { "$ref": "#/$defs/cell" },
+        "escalation": { "$ref": "#/$defs/cell" }
+      }
+    },
+    "stageRow": {
+      "type": "object",
+      "required": ["cause", "detected"],
+      "additionalProperties": false,
+      "properties": {
+        "cause": { "$ref": "#/$defs/causeColumns" },
+        "detected": { "$ref": "#/$defs/detectedColumns" }
+      }
+    },
+    "stagesTable": {
+      "oneOf": [
+        { "$ref": "#/$defs/tableNotShown" },
+        {
+          "type": "object",
+          "required": ["status", "gaps", "rows", "escalations"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "const": "shown" },
+            "gaps": { "$ref": "#/$defs/gaps" },
+            "rows": {
+              "type": "object",
+              "required": ["task_description", "ai_review", "ci", "agent_implementation", "other"],
+              "additionalProperties": false,
+              "properties": {
+                "task_description": { "$ref": "#/$defs/stageRow" },
+                "ai_review": { "$ref": "#/$defs/stageRow" },
+                "ci": { "$ref": "#/$defs/stageRow" },
+                "agent_implementation": { "$ref": "#/$defs/stageRow" },
+                "other": {
+                  "description": "other is never a cause stage.",
+                  "type": "object",
+                  "required": ["detected"],
+                  "additionalProperties": false,
+                  "properties": { "detected": { "$ref": "#/$defs/detectedColumns" } }
+                }
+              }
+            },
+            "escalations": {
+              "description": "counted_per_task counts a record once for each of its tasks; records counts each record once.",
+              "type": "object",
+              "required": ["counted_per_task", "records"],
+              "additionalProperties": false,
+              "properties": {
+                "counted_per_task": { "$ref": "#/$defs/count" },
+                "records": { "$ref": "#/$defs/count" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "crossTable": {
+      "oneOf": [
+        { "$ref": "#/$defs/tableNotShown" },
+        {
+          "type": "object",
+          "required": ["status", "gaps", "cells"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "const": "shown" },
+            "gaps": { "$ref": "#/$defs/gaps" },
+            "cells": {
+              "description": "Ordered by cause stage, then detected stage, in the order of the enums.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["cause_stage", "detected_stage", "count"],
+                "additionalProperties": false,
+                "properties": {
+                  "cause_stage": { "$ref": "#/$defs/causeStage" },
+                  "detected_stage": { "$ref": "#/$defs/detectedStage" },
+                  "count": { "$ref": "#/$defs/count" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "cannotDecideTable": {
+      "description": "Reviews that could not decide are counted here and not as rejections.",
+      "oneOf": [
+        { "$ref": "#/$defs/tableNotShown" },
+        {
+          "type": "object",
+          "required": ["status", "gaps", "count", "by_cause_stage"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "const": "shown" },
+            "gaps": { "$ref": "#/$defs/gaps" },
+            "count": { "$ref": "#/$defs/count" },
+            "by_cause_stage": {
+              "type": "object",
+              "required": ["task_description", "ai_review", "ci", "agent_implementation"],
+              "additionalProperties": false,
+              "properties": {
+                "task_description": { "$ref": "#/$defs/cell" },
+                "ai_review": { "$ref": "#/$defs/cell" },
+                "ci": { "$ref": "#/$defs/cell" },
+                "agent_implementation": { "$ref": "#/$defs/cell" }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "kindCounts": {
+      "description": "Kinds are the words of the measurement, ordered by kind.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "count"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": { "$ref": "#/$defs/text" },
+          "count": { "$ref": "#/$defs/count" }
+        }
+      }
+    },
+    "kindsTable": {
+      "oneOf": [
+        { "$ref": "#/$defs/tableNotShown" },
+        {
+          "type": "object",
+          "required": ["status", "gaps", "routine", "exception"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "const": "shown" },
+            "gaps": { "$ref": "#/$defs/gaps" },
+            "routine": { "$ref": "#/$defs/kindCounts" },
+            "exception": { "$ref": "#/$defs/kindCounts" }
+          }
+        }
+      ]
+    },
+    "leadTimeTable": {
+      "description": "Lead time is from the creation of the issue to the merge. Tasks closed without a merge are counted apart.",
+      "oneOf": [
+        { "$ref": "#/$defs/tableNotShown" },
+        {
+          "type": "object",
+          "required": ["status", "gaps", "tasks", "median_seconds", "closed_unmerged"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "const": "shown" },
+            "gaps": { "$ref": "#/$defs/gaps" },
+            "tasks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["task", "lead_time_seconds"],
+                "additionalProperties": false,
+                "properties": {
+                  "task": { "$ref": "#/$defs/taskRef" },
+                  "lead_time_seconds": {
+                    "oneOf": [{ "$ref": "#/$defs/count" }, { "$ref": "#/$defs/missing" }]
+                  }
+                }
+              }
+            },
+            "median_seconds": {
+              "oneOf": [{ "$ref": "#/$defs/number" }, { "$ref": "#/$defs/notShown" }]
+            },
+            "closed_unmerged": {
+              "type": "object",
+              "required": ["count", "tasks"],
+              "additionalProperties": false,
+              "properties": {
+                "count": { "$ref": "#/$defs/count" },
+                "tasks": { "type": "array", "items": { "$ref": "#/$defs/taskRef" } }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "rerunTable": {
+      "oneOf": [
+        { "$ref": "#/$defs/tableNotShown" },
+        {
+          "type": "object",
+          "required": ["status", "gaps", "by_repository"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "const": "shown" },
+            "gaps": { "$ref": "#/$defs/gaps" },
+            "by_repository": {
+              "description": "Ordered by repository.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["repository", "count"],
+                "additionalProperties": false,
+                "properties": {
+                  "repository": { "$ref": "#/$defs/text" },
+                  "count": { "$ref": "#/$defs/count" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "postMergeTable": {
+      "oneOf": [
+        { "$ref": "#/$defs/tableNotShown" },
+        {
+          "type": "object",
+          "required": ["status", "gaps", "rows"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "const": "shown" },
+            "gaps": { "$ref": "#/$defs/gaps" },
+            "rows": {
+              "description": "One row for each pair of merge method and category that has a merged task whose post_merge.state is not missing, ordered by method, then category names, then marks. A task whose state is missing is in no row.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["method", "category", "merged", "observing", "n", "fixed", "ratio"],
+                "additionalProperties": false,
+                "properties": {
+                  "method": { "$ref": "#/$defs/mergeMethod" },
+                  "category": { "$ref": "#/$defs/category" },
+                  "merged": {
+                    "description": "The merged tasks of the pair whose post_merge.state is not missing.",
+                    "$ref": "#/$defs/count"
+                  },
+                  "observing": { "$ref": "#/$defs/count" },
+                  "n": {
+                    "description": "The denominator: merged minus observing.",
+                    "$ref": "#/$defs/count"
+                  },
+                  "fixed": { "$ref": "#/$defs/count" },
+                  "ratio": { "$ref": "#/$defs/ratio" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    "comparisons": {
+      "description": "Counts before and after each improvement, side by side. The report does not say that anything improved.",
+      "oneOf": [
+        { "$ref": "#/$defs/tableNotShown" },
+        {
+          "type": "object",
+          "required": ["status", "gaps", "improvements", "overlapping"],
+          "additionalProperties": false,
+          "properties": {
+            "status": { "const": "shown" },
+            "gaps": { "$ref": "#/$defs/gaps" },
+            "improvements": {
+              "description": "Ordered by effective time, then improvement id.",
+              "type": "array",
+              "items": { "$ref": "#/$defs/improvement" }
+            },
+            "overlapping": {
+              "description": "Groups of improvements whose periods overlap, so that their effects cannot be told apart.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["improvement_ids"],
+                "additionalProperties": false,
+                "properties": {
+                  "improvement_ids": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": { "$ref": "#/$defs/text" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "improvement": {
+      "type": "object",
+      "required": ["improvement_id", "target_stage", "effective_at", "effective_at_source", "gaps", "before", "after", "spanning", "comparison"],
+      "additionalProperties": false,
+      "properties": {
+        "improvement_id": { "$ref": "#/$defs/text" },
+        "target_stage": { "$ref": "#/$defs/causeStage" },
+        "effective_at": { "$ref": "#/$defs/timeOrMissing" },
+        "effective_at_source": {
+          "description": "substitute: the time of the last commit with the trailer of this improvement stands in. none: there is no time at all.",
+          "enum": ["recorded", "substitute", "none"]
+        },
+        "gaps": { "$ref": "#/$defs/gaps" },
+        "before": { "$ref": "#/$defs/side" },
+        "after": { "$ref": "#/$defs/side" },
+        "spanning": {
+          "description": "Tasks started before the effective time and merged after it. They are on neither side.",
+          "type": "object",
+          "required": ["count", "tasks"],
+          "additionalProperties": false,
+          "properties": {
+            "count": { "$ref": "#/$defs/count" },
+            "tasks": { "type": "array", "items": { "$ref": "#/$defs/taskRef" } }
+          }
+        },
+        "comparison": {
+          "description": "Not shown when a side has fewer tasks than the threshold. The tasks of both sides stay listed.",
+          "oneOf": [
+            { "$ref": "#/$defs/notShown" },
+            {
+              "type": "object",
+              "required": ["status", "before", "after"],
+              "additionalProperties": false,
+              "properties": {
+                "status": { "const": "shown" },
+                "before": { "$ref": "#/$defs/sideValues" },
+                "after": { "$ref": "#/$defs/sideValues" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "side": {
+      "type": "object",
+      "required": ["n", "tasks"],
+      "additionalProperties": false,
+      "properties": {
+        "n": { "$ref": "#/$defs/count" },
+        "tasks": { "type": "array", "items": { "$ref": "#/$defs/taskRef" } }
+      }
+    },
+    "value": {
+      "type": "object",
+      "required": ["count", "per_task"],
+      "additionalProperties": false,
+      "properties": {
+        "count": { "$ref": "#/$defs/count" },
+        "per_task": { "$ref": "#/$defs/number" }
+      }
+    },
+    "sideValues": {
+      "description": "The counts of the target stage on one side, as cause and as detected stage.",
+      "type": "object",
+      "required": ["cause", "detected"],
+      "additionalProperties": false,
+      "properties": {
+        "cause": {
+          "type": "object",
+          "required": ["review_rejection", "ci_failure", "escalation", "exception_intervention"],
+          "additionalProperties": false,
+          "properties": {
+            "review_rejection": { "$ref": "#/$defs/value" },
+            "ci_failure": { "$ref": "#/$defs/value" },
+            "escalation": { "$ref": "#/$defs/value" },
+            "exception_intervention": { "$ref": "#/$defs/value" }
+          }
+        },
+        "detected": {
+          "type": "object",
+          "required": ["review_rejection", "ci_failure", "escalation"],
+          "additionalProperties": false,
+          "properties": {
+            "review_rejection": { "$ref": "#/$defs/value" },
+            "ci_failure": { "$ref": "#/$defs/value" },
+            "escalation": { "$ref": "#/$defs/value" }
+          }
+        }
+      }
+    }
+  }
+}
