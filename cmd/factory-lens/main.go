@@ -158,7 +158,9 @@ func usage(stderr io.Writer, format string, args ...any) int {
 	return exitUsage
 }
 
+// fault writes one line: the error of the system may name a path of the command line, and a path can hold a line end or another
+// control character, so the line is written with every control character as a visible escape, as the line of a refusal is.
 func fault(stderr io.Writer, format string, args ...any) int {
-	fmt.Fprintf(stderr, "factory-lens: fault: "+format+"\n", args...)
+	fmt.Fprintf(stderr, "factory-lens: fault: %s\n", input.Visible(fmt.Sprintf(format, args...)))
 	return exitFault
 }

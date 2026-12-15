@@ -350,6 +350,40 @@ func TestReportThatCannotBeWrittenIsAFault(t *testing.T) {
 	}
 }
 
+// TestFaultIsOneLineOnStandardErrorWhateverThePathHolds holds that a report that cannot be written is one line on standard
+// error, also when the path of the file that could not be written holds a line end: the error of the system names the path,
+// and the line writes the line end as an escape, as the line of a refusal does.
+func TestFaultIsOneLineOnStandardErrorWhateverThePathHolds(t *testing.T) {
+	for _, tc := range []struct{ name, option, part string }{
+		{"JSON path with a line feed", "json", "no\nsuch"},
+		{"JSON path with a carriage return", "json", "no\rsuch"},
+		{"JSON path with both", "json", "no\r\nsuch"},
+		{"Markdown path with a line feed", "markdown", "no\nsuch"},
+		{"Markdown path with a carriage return", "markdown", "no\rsuch"},
+		{"Markdown path with an escape character", "markdown", "no\x1b[2Jsuch"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorkspace(t)
+			status, stdout, stderr := w.run(map[string]string{tc.option: filepath.Join(w.dir, tc.part, "report")})
+			if status != exitFault {
+				t.Fatalf("status %d, want %d", status, exitFault)
+			}
+			if n := strings.Count(stderr, "\n"); n != 1 || !strings.HasSuffix(stderr, "\n") {
+				t.Fatalf("standard error holds %d line ends, want one at the end: %q", n, stderr)
+			}
+			if strings.ContainsAny(stderr, "\r\x1b") {
+				t.Fatalf("standard error holds a control character that is not written as an escape: %q", stderr)
+			}
+			if !strings.HasPrefix(stderr, "factory-lens: fault: the ") || !strings.Contains(stderr, " report could not be written: ") {
+				t.Fatalf("standard error: %q", stderr)
+			}
+			if stdout != "" {
+				t.Fatalf("standard output %q", stdout)
+			}
+		})
+	}
+}
+
 // TestReportThatBreaksTheChecksIsNotWritten holds the two checks that stand between the report and the file: the schema and
 // the order of the lists. The frame has no list with two entries, so a report that breaks them is handed to the command here.
 func TestReportThatBreaksTheChecksIsNotWritten(t *testing.T) {

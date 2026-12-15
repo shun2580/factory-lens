@@ -49,6 +49,11 @@ func (r *Refusal) Error() string {
 	return visible(r.File + ": " + r.Where + ": " + r.Reason)
 }
 
+// Visible is visible for a text that is not a refusal: the command writes the line of a fault with it.
+func Visible(text string) string {
+	return visible(text)
+}
+
 // visible writes the control characters of a text as escapes: a line end, a carriage return and a tab by their letter, any
 // other character of C0 and C1, DEL, and the line and paragraph separators of Unicode (U+2028 and U+2029) by their code.
 // The backslash is not escaped, so a line of a refusal that holds none of these is the line that it was.
