@@ -86,7 +86,8 @@ func thresholdPercent(value any) string {
 var lineEnds = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ")
 
 // escape writes a text of the input into a line or a cell of a table: it keeps on one line, and a character that would end the
-// cell or start a code span, a link or a tag is written as itself behind a backslash. It does nothing about a mark that
+// cell or start a code span, a link, a tag, an emphasis, a strong emphasis or a strike-through (a backtick, a bracket, an angle
+// bracket, an asterisk, an underscore, a tilde) is written as itself behind a backslash. It does nothing about a mark that
 // starts a block (a heading, a list, a quotation, a break, a fence, code by indent) or that ends a heading, because such a
 // mark counts only at the start of a line or at the end of a heading: a text that is the first thing of a line, or that is in
 // a heading, is written with code, not with escape.
@@ -94,6 +95,7 @@ func escape(text string) string {
 	return strings.NewReplacer(
 		"\r\n", " ", "\n", " ", "\r", " ",
 		`\`, `\\`, "|", `\|`, "`", "\\`", "[", `\[`, "]", `\]`, "<", `\<`, ">", `\>`,
+		"*", `\*`, "_", `\_`, "~", `\~`,
 	).Replace(text)
 }
 

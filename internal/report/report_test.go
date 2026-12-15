@@ -521,9 +521,11 @@ func TestMarkdownTellsThatNothingIsCountedOnlyWhenNothingIs(t *testing.T) {
 
 func TestMarkdownKeepsWhatIsNotGivenWithItsReason(t *testing.T) {
 	cases := map[string][]string{
-		"missing_values":  {"欠測(", "未分類"},
-		"table_not_shown": {"割合なし: unclassified_over_threshold", "出さなかった理由: 表に載せるデータがない(no_data)"},
-		"below_threshold": {"比較の表を出さなかった。理由: 件数が閾値に満たない(n_below_threshold)", "前の側のタスク"},
+		"missing_values": {"欠測(", "未分類"},
+		// The reason is written as the text of the input is: an underscore stands behind a backslash, and a reader of Markdown shows
+		// the reason as it is in the schema.
+		"table_not_shown": {`割合なし: unclassified\_over\_threshold`, `出さなかった理由: 表に載せるデータがない(no\_data)`},
+		"below_threshold": {`比較の表を出さなかった。理由: 件数が閾値に満たない(n\_below\_threshold)`, "前の側のタスク"},
 	}
 	for example, wants := range cases {
 		markdown, err := Markdown(read(t, filepath.Join(examples, example+".json")))
@@ -921,6 +923,84 @@ func TestMarkdownTextOfTheInputCannotStartABlockOrEndAHeading(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+}
+
+// emphasisMarks counts the characters that a reader of Markdown may take as the mark of an emphasis, a strong emphasis or a
+// strike-through: an asterisk, an underscore and a tilde that stand alone. What stands behind a backslash or inside a code span is
+// not counted, because a reader takes it as the character itself.
+func emphasisMarks(text string) int {
+	n := 0
+	for _, line := range strings.Split(text, "\n") {
+		for i := 0; i < len(line); {
+			switch {
+			case line[i] == '\\':
+				i += 2
+			case line[i] == '`':
+				j := i
+				for j < len(line) && line[j] == '`' {
+					j++
+				}
+				if end := strings.Index(line[j:], line[i:j]); end >= 0 {
+					j += end + (j - i)
+				}
+				i = j
+			case strings.IndexByte("*_~", line[i]) >= 0:
+				n++
+				i++
+			default:
+				i++
+			}
+		}
+	}
+	return n
+}
+
+// emphasisTexts are texts of the input that a reader of Markdown would write in italics, in bold or struck through if the
+// report wrote them as they are.
+var emphasisTexts = []string{"*x*", "_x_", "~~x~~", "**x**", "__x__", "~x~", "a *b* c", "no_stage_field", "snake_case_id", "***x***"}
+
+// TestMarkdownTextOfTheInputCannotAddAnEmphasis holds that a text of the input with an asterisk, an underscore or a tilde in it
+// does not put a mark of an emphasis into the Markdown, wherever the report writes the text (a line, a cell of a table, the
+// text of a link): every example of the schema is written with the text in every place, and the report has no more marks that
+// stand alone than the same example without the text, and no more than the example itself has (the marks of the report's own words).
+func TestMarkdownTextOfTheInputCannotAddAnEmphasis(t *testing.T) {
+	for _, path := range exampleFiles(t) {
+		document := read(t, path)
+		plain, err := Markdown(document)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, text := range emphasisTexts {
+			where := name(path) + "/" + text
+			broken, err := Markdown(withText(t, document, text))
+			if err != nil {
+				t.Fatalf("%s: %v", where, err)
+			}
+			if a, b := emphasisMarks(string(broken)), emphasisMarks(string(plain)); a != b {
+				t.Errorf("%s: the report has %d marks of an emphasis that stand alone, and %d without the text", where, a, b)
+			}
+		}
+	}
+	for _, text := range emphasisTexts {
+		if n := emphasisMarks(escape(text)); n != 0 {
+			t.Errorf("escape(%q) = %q leaves %d marks that stand alone", text, escape(text), n)
+		}
+	}
+}
+
+// TestTheEmphasisCheckSeesWhatItIsMeantToSee holds that the count of the marks is not empty: it counts a mark that stands
+// alone, and it does not count one behind a backslash or inside a code span.
+func TestTheEmphasisCheckSeesWhatItIsMeantToSee(t *testing.T) {
+	for _, c := range []struct {
+		text string
+		want int
+	}{
+		{"*x*", 2}, {"_x_", 2}, {"~~x~~", 4}, {"a_b", 1}, {`\*x\*`, 0}, {"`*x*`", 0}, {"`` `*` ``", 0}, {`\\*`, 1}, {"x", 0},
+	} {
+		if got := emphasisMarks(c.text); got != c.want {
+			t.Errorf("emphasisMarks(%q) = %d, want %d", c.text, got, c.want)
 		}
 	}
 }

@@ -78,13 +78,13 @@
 | 種類 | 件数 |
 | --- | --- |
 | merge | 10 |
-| task_approval | 10 |
+| task\_approval | 10 |
 
 **例外の介入**
 
 | 種類 | 件数 |
 | --- | --- |
-| additional_instruction | 1 |
+| additional\_instruction | 1 |
 
 ## リードタイム
 
@@ -120,7 +120,7 @@
 
 | マージの方法 | 区分 | マージ済み | 観測中 | n(分母) | 修正あり | 割合 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 自動マージ | docs | 2 | 0 | 2 | 0 | 出さず(n_below_threshold) |
+| 自動マージ | docs | 2 | 0 | 2 | 0 | 出さず(n\_below\_threshold) |
 | 人のマージ | docs | 8 | 0 | 8 | 1 | 12.5% |
 
 ## 改善の前後比較
@@ -152,36 +152,36 @@
 
 | 出来事 ID | 種類 | タスク | 時刻 | 原因工程 | 発覚工程 | 備考 |
 | --- | --- | --- | --- | --- | --- | --- |
-| ev-01 | 定常の介入 | [example/alpha#1](https://github.com/example/alpha/issues/1) | 2026-01-01 10:00:00 +09:00 | - | - | kind task_approval |
+| ev-01 | 定常の介入 | [example/alpha#1](https://github.com/example/alpha/issues/1) | 2026-01-01 10:00:00 +09:00 | - | - | kind task\_approval |
 | ev-02 | レビュー差し戻し | [example/alpha#1](https://github.com/example/alpha/issues/1) | 2026-01-01 11:00:00 +09:00 | タスクの記述 | AI レビュー |  |
 | ev-03 | エスカレーション | [example/alpha#1](https://github.com/example/alpha/issues/1) | 2026-01-01 12:00:00 +09:00 | タスクの記述 | エージェントの実装 | record_id esc-1 |
 | ev-04 | 定常の介入 | [example/alpha#1](https://github.com/example/alpha/issues/1) | 2026-01-02 15:00:00 +09:00 | - | - | kind merge |
 | ev-05 | エスカレーション | [example/alpha#2](https://github.com/example/alpha/issues/2) | 2026-01-01 12:00:00 +09:00 | タスクの記述 | エージェントの実装 | record_id esc-1 |
-| ev-06 | 定常の介入 | [example/alpha#2](https://github.com/example/alpha/issues/2) | 2026-01-02 10:00:00 +09:00 | - | - | kind task_approval |
+| ev-06 | 定常の介入 | [example/alpha#2](https://github.com/example/alpha/issues/2) | 2026-01-02 10:00:00 +09:00 | - | - | kind task\_approval |
 | ev-07 | CI の失敗 | [example/alpha#2](https://github.com/example/alpha/issues/2) | 2026-01-02 11:00:00 +09:00 | エージェントの実装 | CI |  |
 | ev-08 | 再実行で通った回 | [example/alpha#2](https://github.com/example/alpha/issues/2) | 2026-01-02 12:00:00 +09:00 | - | - |  |
 | ev-09 | 定常の介入 | [example/alpha#2](https://github.com/example/alpha/issues/2) | 2026-01-03 15:00:00 +09:00 | - | - | kind merge |
-| ev-10 | 定常の介入 | [example/alpha#3](https://github.com/example/alpha/issues/3) | 2026-01-03 10:00:00 +09:00 | - | - | kind task_approval |
+| ev-10 | 定常の介入 | [example/alpha#3](https://github.com/example/alpha/issues/3) | 2026-01-03 10:00:00 +09:00 | - | - | kind task\_approval |
 | ev-11 | レビュー差し戻し | [example/alpha#3](https://github.com/example/alpha/issues/3) | 2026-01-03 11:00:00 +09:00 | エージェントの実装 | AI レビュー |  |
-| ev-12 | 例外の介入 | [example/alpha#3](https://github.com/example/alpha/issues/3) | 2026-01-03 13:00:00 +09:00 | タスクの記述 | - | kind additional_instruction |
+| ev-12 | 例外の介入 | [example/alpha#3](https://github.com/example/alpha/issues/3) | 2026-01-03 13:00:00 +09:00 | タスクの記述 | - | kind additional\_instruction |
 | ev-13 | 定常の介入 | [example/alpha#3](https://github.com/example/alpha/issues/3) | 2026-01-04 15:00:00 +09:00 | - | - | kind merge |
-| ev-14 | 定常の介入 | [example/alpha#4](https://github.com/example/alpha/issues/4) | 2026-01-04 10:00:00 +09:00 | - | - | kind task_approval |
+| ev-14 | 定常の介入 | [example/alpha#4](https://github.com/example/alpha/issues/4) | 2026-01-04 10:00:00 +09:00 | - | - | kind task\_approval |
 | ev-15 | 判断できず | [example/alpha#4](https://github.com/example/alpha/issues/4) | 2026-01-04 11:00:00 +09:00 | タスクの記述 | AI レビュー |  |
 | ev-16 | CI の失敗 | [example/alpha#4](https://github.com/example/alpha/issues/4) | 2026-01-04 12:00:00 +09:00 | エージェントの実装 | CI |  |
 | ev-17 | 定常の介入 | [example/alpha#4](https://github.com/example/alpha/issues/4) | 2026-01-05 15:00:00 +09:00 | - | - | kind merge |
-| ev-18 | 定常の介入 | [example/alpha#5](https://github.com/example/alpha/issues/5) | 2026-01-05 10:00:00 +09:00 | - | - | kind task_approval |
+| ev-18 | 定常の介入 | [example/alpha#5](https://github.com/example/alpha/issues/5) | 2026-01-05 10:00:00 +09:00 | - | - | kind task\_approval |
 | ev-19 | 定常の介入 | [example/alpha#5](https://github.com/example/alpha/issues/5) | 2026-01-06 15:00:00 +09:00 | - | - | kind merge |
-| ev-20 | 定常の介入 | [example/alpha#6](https://github.com/example/alpha/issues/6) | 2026-01-21 10:00:00 +09:00 | - | - | kind task_approval |
+| ev-20 | 定常の介入 | [example/alpha#6](https://github.com/example/alpha/issues/6) | 2026-01-21 10:00:00 +09:00 | - | - | kind task\_approval |
 | ev-21 | エスカレーション | [example/alpha#6](https://github.com/example/alpha/issues/6) | 2026-01-21 12:00:00 +09:00 | CI | その他 | record_id esc-2 |
 | ev-22 | 定常の介入 | [example/alpha#6](https://github.com/example/alpha/issues/6) | 2026-01-22 15:00:00 +09:00 | - | - | kind merge |
-| ev-23 | 定常の介入 | [example/alpha#7](https://github.com/example/alpha/issues/7) | 2026-01-22 10:00:00 +09:00 | - | - | kind task_approval |
+| ev-23 | 定常の介入 | [example/alpha#7](https://github.com/example/alpha/issues/7) | 2026-01-22 10:00:00 +09:00 | - | - | kind task\_approval |
 | ev-24 | CI の失敗 | [example/alpha#7](https://github.com/example/alpha/issues/7) | 2026-01-22 11:00:00 +09:00 | 分類不要 | CI |  |
 | ev-25 | 定常の介入 | [example/alpha#7](https://github.com/example/alpha/issues/7) | 2026-01-23 15:00:00 +09:00 | - | - | kind merge |
-| ev-26 | 定常の介入 | [example/alpha#8](https://github.com/example/alpha/issues/8) | 2026-01-23 10:00:00 +09:00 | - | - | kind task_approval |
+| ev-26 | 定常の介入 | [example/alpha#8](https://github.com/example/alpha/issues/8) | 2026-01-23 10:00:00 +09:00 | - | - | kind task\_approval |
 | ev-27 | 定常の介入 | [example/alpha#8](https://github.com/example/alpha/issues/8) | 2026-01-24 15:00:00 +09:00 | - | - | kind merge |
-| ev-28 | 定常の介入 | [example/alpha#9](https://github.com/example/alpha/issues/9) | 2026-01-24 10:00:00 +09:00 | - | - | kind task_approval |
+| ev-28 | 定常の介入 | [example/alpha#9](https://github.com/example/alpha/issues/9) | 2026-01-24 10:00:00 +09:00 | - | - | kind task\_approval |
 | ev-29 | 定常の介入 | [example/alpha#9](https://github.com/example/alpha/issues/9) | 2026-01-25 15:00:00 +09:00 | - | - | kind merge |
-| ev-30 | 定常の介入 | [example/alpha#10](https://github.com/example/alpha/issues/10) | 2026-01-25 10:00:00 +09:00 | - | - | kind task_approval |
+| ev-30 | 定常の介入 | [example/alpha#10](https://github.com/example/alpha/issues/10) | 2026-01-25 10:00:00 +09:00 | - | - | kind task\_approval |
 | ev-31 | 定常の介入 | [example/alpha#10](https://github.com/example/alpha/issues/10) | 2026-01-26 15:00:00 +09:00 | - | - | kind merge |
 
 ## タスクの一覧

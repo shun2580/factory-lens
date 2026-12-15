@@ -36,11 +36,11 @@
 
 | 工程 | 原因として: レビュー差し戻し | 原因として: CI の失敗 | 原因として: エスカレーション | 原因として: 例外の介入 | 発覚として: レビュー差し戻し | 発覚として: CI の失敗 | 発覚として: エスカレーション |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| タスクの記述 | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) |
-| AI レビュー | 1(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 2(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) |
-| CI | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) |
-| エージェントの実装 | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) |
-| その他 | - | - | - | - | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) | 0(割合なし: unclassified_over_threshold) |
+| タスクの記述 | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) |
+| AI レビュー | 1(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 2(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) |
+| CI | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) |
+| エージェントの実装 | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) |
+| その他 | - | - | - | - | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) | 0(割合なし: unclassified\_over\_threshold) |
 
 エスカレーション: タスクごとの計上 0 件、記録の実数 0 件
 
@@ -60,10 +60,10 @@
 
 | 原因工程 | 件数 |
 | --- | --- |
-| タスクの記述 | 0(割合なし: unclassified_over_threshold) |
-| AI レビュー | 0(割合なし: unclassified_over_threshold) |
-| CI | 0(割合なし: unclassified_over_threshold) |
-| エージェントの実装 | 0(割合なし: unclassified_over_threshold) |
+| タスクの記述 | 0(割合なし: unclassified\_over\_threshold) |
+| AI レビュー | 0(割合なし: unclassified\_over\_threshold) |
+| CI | 0(割合なし: unclassified\_over\_threshold) |
+| エージェントの実装 | 0(割合なし: unclassified\_over\_threshold) |
 
 ## 人手介入の種類別の件数
 
@@ -101,13 +101,13 @@
 
 | マージの方法 | 区分 | マージ済み | 観測中 | n(分母) | 修正あり | 割合 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 人のマージ | docs | 2 | 1 | 1 | 0 | 出さず(n_below_threshold) |
+| 人のマージ | docs | 2 | 1 | 1 | 0 | 出さず(n\_below\_threshold) |
 
 ## 改善の前後比較
 
 欠測 0 件・未分類 1 件・除外 0 件
 
-出さなかった理由: 表に載せるデータがない(no_data)
+出さなかった理由: 表に載せるデータがない(no\_data)
 
 ## 出来事の一覧
 
