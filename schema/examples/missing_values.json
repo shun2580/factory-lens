@@ -58,8 +58,8 @@
   ],
   "missing": [
     {
-      "field": "time",
-      "reason": "no_record",
+      "field": "detected_stage",
+      "reason": "no_stage_field",
       "task": {
         "repository": "example/alpha",
         "issue_number": 2,
@@ -68,8 +68,8 @@
       "event_id": "ev-09"
     },
     {
-      "field": "detected_stage",
-      "reason": "no_stage_field",
+      "field": "time",
+      "reason": "no_record",
       "task": {
         "repository": "example/alpha",
         "issue_number": 2,
@@ -100,7 +100,7 @@
     "stages": {
       "status": "shown",
       "gaps": {
-        "missing": 4,
+        "missing": 2,
         "unclassified": 1,
         "excluded": 2
       },
@@ -305,7 +305,7 @@
     "cause_by_detected": {
       "status": "shown",
       "gaps": {
-        "missing": 4,
+        "missing": 1,
         "unclassified": 1,
         "excluded": 2
       },
@@ -325,7 +325,7 @@
     "review_cannot_decide": {
       "status": "shown",
       "gaps": {
-        "missing": 4,
+        "missing": 0,
         "unclassified": 1,
         "excluded": 2
       },
@@ -432,7 +432,7 @@
     "post_merge_fixes": {
       "status": "shown",
       "gaps": {
-        "missing": 0,
+        "missing": 1,
         "unclassified": 0,
         "excluded": 2
       },
@@ -450,20 +450,6 @@
             "status": "not_shown",
             "reason": "n_below_threshold"
           }
-        },
-        {
-          "method": "human",
-          "category": {
-            "mark": "out_of_category"
-          },
-          "merged": 1,
-          "observing": 0,
-          "n": 1,
-          "fixed": 0,
-          "ratio": {
-            "status": "not_shown",
-            "reason": "n_below_threshold"
-          }
         }
       ]
     }
@@ -472,7 +458,7 @@
     "status": "not_shown",
     "reason": "no_data",
     "gaps": {
-      "missing": 4,
+      "missing": 3,
       "unclassified": 1,
       "excluded": 2
     }
@@ -648,7 +634,10 @@
         },
         "rules_commit": "0000000000000000000000000000000000000000",
         "post_merge": {
-          "state": "not_fixed",
+          "state": {
+            "status": "missing",
+            "reason": "unknown_value"
+          },
           "fixes": []
         }
       }

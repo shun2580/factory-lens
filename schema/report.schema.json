@@ -15,7 +15,7 @@
       "items": { "$ref": "#/$defs/exclusion" }
     },
     "missing": {
-      "description": "Every value counted as missing, so that a count of missing values can be traced.",
+      "description": "Every value counted as missing, so that a count of missing values can be traced: one entry for each value, so a fix whose started_at is missing has one entry with the field started_at and the merged task. The order is the task (repository, then issue number; entries with no task last), then the time of the event of the entry (entries with no event, or an event with no time, after the others), then event_id (an entry with no event_id after those that have one), then field, each in byte order.",
       "type": "array",
       "items": { "$ref": "#/$defs/missingEntry" }
     },
@@ -153,8 +153,11 @@
           "additionalProperties": false,
           "properties": {
             "state": {
-              "description": "observing: fewer than 30 days since the merge, so the task is not in the denominator.",
-              "enum": ["observing", "fixed", "not_fixed"]
+              "description": "observing: fewer than 30 days since the merge, so the task is not in the denominator. fixed: a fix started within 30 days of the merge. not_fixed: 30 days have passed and no fix started within them. The missing object (never a default) is written when the records cannot tell which of the three it is: merged_at is missing, or 30 days have passed, no fix is known to have started within them, and a fix has no started_at. Such a task is in none of merged, observing, n and fixed of post_merge_fixes and is counted in the gaps.missing of that table.",
+              "oneOf": [
+                { "enum": ["observing", "fixed", "not_fixed"] },
+                { "$ref": "#/$defs/missing" }
+              ]
             },
             "fixes": {
               "type": "array",
@@ -365,7 +368,7 @@
       }
     },
     "gaps": {
-      "description": "Written above every table: how many values or tasks are missing, unclassified or excluded for it.",
+      "description": "Written above every table: how many values or tasks are missing, unclassified or excluded for it. missing counts the entries of the top-level missing list for a value that the table reads, each entry once, and no other: stages and cause_by_detected read the detected_stage and the verdict of a review round, a CI failure or an escalation, and stages also reads the task of an escalation; review_cannot_decide reads the verdict; intervention_kinds reads none; lead_time reads the created_at and merged_at of a task; ci_rerun_passes reads the task of a CI rerun pass; post_merge_fixes reads the merged_at of a task and the started_at of a fix; comparisons, and each improvement in it, read the created_at and merged_at of a task, the detected_stage and the task of an event, and the effective_at of the improvement. An entry that no table reads, such as the time of an event, is in no gaps.",
       "type": "object",
       "required": ["missing", "unclassified", "excluded"],
       "additionalProperties": false,
@@ -670,7 +673,7 @@
             "status": { "const": "shown" },
             "gaps": { "$ref": "#/$defs/gaps" },
             "rows": {
-              "description": "One row for each pair of merge method and category, ordered by method, then category names, then marks.",
+              "description": "One row for each pair of merge method and category that has a merged task whose post_merge.state is not missing, ordered by method, then category names, then marks. A task whose state is missing is in no row.",
               "type": "array",
               "items": {
                 "type": "object",
@@ -679,7 +682,10 @@
                 "properties": {
                   "method": { "$ref": "#/$defs/mergeMethod" },
                   "category": { "$ref": "#/$defs/category" },
-                  "merged": { "$ref": "#/$defs/count" },
+                  "merged": {
+                    "description": "The merged tasks of the pair whose post_merge.state is not missing.",
+                    "$ref": "#/$defs/count"
+                  },
                   "observing": { "$ref": "#/$defs/count" },
                   "n": {
                     "description": "The denominator: merged minus observing.",
