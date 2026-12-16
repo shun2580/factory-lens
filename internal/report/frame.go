@@ -1,0 +1,150 @@
+// Package report builds the JSON report of factory-lens and makes the Markdown report from it.
+//
+// The shape of the JSON is schema/report.schema.json. This change builds the frame of the report: the conditions of the
+// run are written in full, and everything that is counted is left to later changes and is written as "not shown" with the
+// reason no_data, or as an empty list.
+package report
+
+import (
+	"bytes"
+	"encoding/json"
+)
+
+// Conditions are the conditions of one run, as the report writes them first.
+type Conditions struct {
+	MeasurementPath, MeasurementVersion   string
+	LedgerPath, LedgerVersion             string
+	EscalationsPath, EscalationsVersion   string
+	ImprovementsPath, ImprovementsVersion string
+	FactoryHistoryPath                    string
+	CountingRulesVersion                  string
+	UnclassifiedRatioThreshold            float64
+	MinTasksPerSide                       int
+	PeriodStart, ObservedAsOf             string // RFC 3339 in UTC, written with Z
+}
+
+type versioned struct {
+	Path          string `json:"path"`
+	SchemaVersion string `json:"schema_version"`
+}
+
+type document struct {
+	ReportVersion  int            `json:"report_version"`
+	Run            run            `json:"run"`
+	Classification classification `json:"classification"`
+	Exclusions     []any          `json:"exclusions"`
+	Missing        []any          `json:"missing"`
+	Tables         tables         `json:"tables"`
+	Comparisons    tableNotShown  `json:"comparisons"`
+	Events         []any          `json:"events"`
+	Tasks          []any          `json:"tasks"`
+}
+
+type run struct {
+	Inputs               inputs     `json:"inputs"`
+	CountingRulesVersion string     `json:"counting_rules_version"`
+	Thresholds           thresholds `json:"thresholds"`
+	Period               period     `json:"period"`
+	ObservedAsOf         string     `json:"observed_as_of"`
+}
+
+type inputs struct {
+	Measurement    versioned `json:"measurement"`
+	Ledger         versioned `json:"ledger"`
+	Escalations    versioned `json:"escalations"`
+	Improvements   versioned `json:"improvements"`
+	FactoryHistory struct {
+		Path string `json:"path"`
+	} `json:"factory_history"`
+}
+
+type thresholds struct {
+	UnclassifiedRatio float64 `json:"unclassified_ratio"`
+	MinTasksPerSide   int     `json:"min_tasks_per_side"`
+}
+
+type period struct {
+	Start string `json:"start"`
+}
+
+type notShown struct {
+	Status string `json:"status"`
+	Reason string `json:"reason"`
+}
+
+type gaps struct {
+	Missing      int `json:"missing"`
+	Unclassified int `json:"unclassified"`
+	Excluded     int `json:"excluded"`
+}
+
+type tableNotShown struct {
+	Status string `json:"status"`
+	Reason string `json:"reason"`
+	Gaps   gaps   `json:"gaps"`
+}
+
+type classification struct {
+	NeedingClassification int      `json:"needing_classification"`
+	Unclassified          int      `json:"unclassified"`
+	UnclassifiedRatio     notShown `json:"unclassified_ratio"`
+	OverThreshold         bool     `json:"over_threshold"`
+}
+
+type tables struct {
+	Stages             tableNotShown `json:"stages"`
+	CauseByDetected    tableNotShown `json:"cause_by_detected"`
+	ReviewCannotDecide tableNotShown `json:"review_cannot_decide"`
+	InterventionKinds  tableNotShown `json:"intervention_kinds"`
+	LeadTime           tableNotShown `json:"lead_time"`
+	CIRerunPasses      tableNotShown `json:"ci_rerun_passes"`
+	PostMergeFixes     tableNotShown `json:"post_merge_fixes"`
+}
+
+// NoData is the reason that the frame gives for every table. Nothing is counted yet, so no table has data to show;
+// the same word is the reason of a table that is built from inputs that hold nothing for it.
+const NoData = "no_data"
+
+func frameTable() tableNotShown {
+	return tableNotShown{Status: "not_shown", Reason: NoData}
+}
+
+// Frame writes the JSON report: the conditions of the run, and the places of everything that later changes count.
+// The text ends with a newline.
+func Frame(c Conditions) ([]byte, error) {
+	d := document{
+		ReportVersion: 1,
+		Run: run{
+			Inputs: inputs{
+				Measurement:  versioned{c.MeasurementPath, c.MeasurementVersion},
+				Ledger:       versioned{c.LedgerPath, c.LedgerVersion},
+				Escalations:  versioned{c.EscalationsPath, c.EscalationsVersion},
+				Improvements: versioned{c.ImprovementsPath, c.ImprovementsVersion},
+			},
+			CountingRulesVersion: c.CountingRulesVersion,
+			Thresholds:           thresholds{c.UnclassifiedRatioThreshold, c.MinTasksPerSide},
+			Period:               period{Start: c.PeriodStart},
+			ObservedAsOf:         c.ObservedAsOf,
+		},
+		Classification: classification{UnclassifiedRatio: notShown{Status: "not_shown", Reason: NoData}},
+		Exclusions:     []any{},
+		Missing:        []any{},
+		Tables: tables{
+			Stages: frameTable(), CauseByDetected: frameTable(), ReviewCannotDecide: frameTable(),
+			InterventionKinds: frameTable(), LeadTime: frameTable(), CIRerunPasses: frameTable(), PostMergeFixes: frameTable(),
+		},
+		Comparisons: frameTable(),
+		Events:      []any{},
+		Tasks:       []any{},
+	}
+	d.Run.Inputs.FactoryHistory.Path = c.FactoryHistoryPath
+
+	var out bytes.Buffer
+	encoder := json.NewEncoder(&out)
+	encoder.SetEscapeHTML(false)
+	encoder.SetIndent("", "  ")
+	if err := encoder.Encode(d); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}

@@ -1,0 +1,80 @@
+{
+  "schema_version": "1",
+  "counting_rules_version": "example-rules-1",
+  "factory_commit": "0123456789abcdef0123456789abcdef01234567",
+  "tool_digests": {
+    "gate-tool": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "report-tool": "?"
+  },
+  "tasks": [
+    {
+      "repository": "example/alpha",
+      "issue_number": 1,
+      "url": "https://github.com/example/alpha/issues/1",
+      "labels": [],
+      "created_at": "2026-01-02T00:00:00Z",
+      "state": "merged",
+      "merged_at": "2026-01-03T06:00:00Z",
+      "pull_requests": [
+        {
+          "number": 11,
+          "state": "merged",
+          "merge_method": "auto",
+          "categories": ["docs"],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": [
+            {"source": "fix_task", "started_at": "?", "url": "https://github.com/example/alpha/pull/12"}
+          ]
+        }
+      ],
+      "human_interventions": [
+        {"event_id": "ev-a1-approve", "kind": "task_approval", "time": "2026-01-02T01:00:00Z"},
+        {"event_id": "ev-a1-merge", "kind": "merge", "time": "2026-01-03T06:00:00+00:00"}
+      ],
+      "off_github_interventions": [
+        {"event_id": "ev-a1-terminal", "kind": "additional_instruction", "time": "2026-01-02T09:00:00+09:00"}
+      ],
+      "ai_reviews": [
+        {"event_id": "rv-a1-1", "verdict": "rejection", "time": "2026-01-02T03:00:00Z"},
+        {"event_id": "rv-a1-2", "verdict": "pass", "time": "2026-01-02T04:00:00Z"}
+      ],
+      "ci_runs": [
+        {"event_id": "ci-a1-1", "check": "build", "commit": "1111111111111111111111111111111111111111", "role": "ci", "result": "failure", "time": "2026-01-02T02:00:00Z"},
+        {"event_id": "ci-a1-2", "check": "review", "commit": "1111111111111111111111111111111111111111", "role": "ai_review", "result": "success", "time": "2026-01-02T02:30:00Z"}
+      ]
+    },
+    {
+      "repository": "example/alpha",
+      "issue_number": 2,
+      "url": "https://github.com/example/alpha/issues/2",
+      "labels": ["verification"],
+      "created_at": "2026-01-02T00:00:00Z",
+      "state": "closed_unmerged",
+      "closed_at": "2026-01-02T12:00:00Z",
+      "pull_requests": [],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/beta",
+      "issue_number": 1,
+      "url": "https://github.com/example/beta/issues/1",
+      "labels": [],
+      "created_at": "?",
+      "state": "open",
+      "pull_requests": [
+        {"number": 5, "state": "open"}
+      ],
+      "human_interventions": [
+        {"event_id": "ev-b1-approve", "kind": "不明", "time": "?"}
+      ],
+      "off_github_interventions": [],
+      "ai_reviews": [
+        {"event_id": "rv-b1-1", "verdict": "?", "time": "2026-01-04T00:00:00Z"}
+      ],
+      "ci_runs": []
+    }
+  ]
+}

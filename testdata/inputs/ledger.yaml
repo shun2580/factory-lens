@@ -1,0 +1,14 @@
+# A manual classification ledger of made-up records.
+schema_version: "1"
+entries:
+  - task: example/alpha#1
+    event_id: rv-a1-1
+    cause_stage: task_description
+    note: "the acceptance criteria did not say what to do with an empty list"
+  - task: example/alpha#1
+    event_id: ev-a1-terminal
+    cause_stage: agent_implementation
+  - task: example/alpha#1
+    event_id: esc-1
+    cause_stage: ci
+    note: made up   # a comment after a plain scalar
