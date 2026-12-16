@@ -75,12 +75,12 @@ func TestRecordedTimeNeedsABasis(t *testing.T) {
 func TestHistoryThatCannotBeReadIsRefused(t *testing.T) {
 	outer := t.TempDir()
 	factoryHistory(t, outer)
-	inner := filepath.Join(outer, "inner")
-	if err := os.Mkdir(inner, 0o700); err != nil {
+	inner, err := os.MkdirTemp(outer, "inner")
+	if err != nil {
 		t.Fatal(err)
 	}
 	broken := t.TempDir()
-	if err := os.Mkdir(filepath.Join(broken, ".git"), 0o700); err != nil {
+	if err := os.WriteFile(filepath.Join(broken, ".git"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	for dir, want := range map[string]string{inner: "is not a git repository", broken: "the git history cannot be read"} {
