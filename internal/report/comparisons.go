@@ -110,6 +110,10 @@ type improvementEntry struct {
 	After             side          `json:"after"`
 	Spanning          spanningTasks `json:"spanning"`
 	Comparison        any           `json:"comparison"`
+
+	// The time of effect as comparisonOf read it, for the grouping of the improvements. Neither field is written.
+	at    time.Time
+	timed bool
 }
 
 type overlap struct {
@@ -180,7 +184,7 @@ func (a analysis) comparisonOf(improvement input.Improvement, minTasks int, over
 		entry.Comparison = notShown{Status: "not_shown", Reason: reasonNoEffectiveTime}
 		return entry
 	}
-	entry.EffectiveAt = improvement.Time
+	entry.EffectiveAt, entry.at, entry.timed = improvement.Time, effective, true
 	before, after := map[string]bool{}, map[string]bool{}
 	for _, t := range a.read {
 		ref, key := refOf(t), taskKeyOf(t.Repository, t.IssueNumber)
@@ -224,11 +228,10 @@ func (a analysis) overlapping(entries []improvementEntry, minTasks int) []overla
 		group = []string{}
 	}
 	for _, entry := range entries {
-		text, ok := entry.EffectiveAt.(string)
-		if !ok {
+		if !entry.timed {
 			continue
 		}
-		at, _ := time.Parse(time.RFC3339, text)
+		at := entry.at
 		if len(group) > 0 {
 			between := 0
 			for _, t := range a.read {
