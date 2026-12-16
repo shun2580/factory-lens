@@ -12,8 +12,8 @@ type Value struct {
 // Known says that the item is there and gives a value.
 func (v Value) Known() bool { return v.Present && !v.Unknown }
 
-// Task is what the report reads of a task of the measurement: its name, its address, its state, its times, the number of
-// its pull requests and its events.
+// Task is what the report reads of a task of the measurement: its name, its address, its state, its times, its pull
+// requests and its events.
 type Task struct {
 	Repository   string
 	IssueNumber  int64
@@ -23,10 +23,28 @@ type Task struct {
 	MergedAt     Value
 	ClosedAt     Value
 	PullRequests int // every pull request of the task, whatever its state
+	Pulls        []PullRequest
 
 	Interventions []Intervention // on GitHub first, then off GitHub, each in the order of the measurement
 	Reviews       []Review
 	CIRuns        []CIRun
+}
+
+// PullRequest is one pull request of a task. The method, the category, the commit of the rules and the fixes are read only
+// of a pull request whose state is merged.
+type PullRequest struct {
+	State       Value // merged, open or closed
+	Method      Value // auto or human
+	Category    Value // the name that the measurement gives: a category of the rules, or one of the marks
+	RulesCommit Value
+	Fixes       []Fix // the reverts and the fix tasks that point at the pull request
+}
+
+// Fix is one revert or fix task that points at a merged pull request.
+type Fix struct {
+	Source    Value // revert or fix_task
+	StartedAt Value
+	URL       Value
 }
 
 // Intervention is one human intervention, on GitHub or off it.

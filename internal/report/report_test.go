@@ -206,6 +206,10 @@ func TestEveryListIsHeldToItsOrder(t *testing.T) {
 			`[{"method":"auto","category":{"name":"x"}},{"method":"human","category":{"name":"a"}}]`,
 			`[{"method":"human","category":{"name":"a"}},{"method":"auto","category":{"name":"x"}}]`,
 		},
+		"tasks.*.merge.post_merge.fixes": {
+			`[{"started_at":"2026-01-01T00:00:00Z","url":"a"},{"started_at":{"status":"missing","reason":"unknown_value"},"url":"a"}]`,
+			`[{"started_at":{"status":"missing","reason":"unknown_value"},"url":"a"},{"started_at":"2026-01-01T00:00:00Z","url":"a"}]`,
+		},
 		"comparisons.improvements": {
 			`[{"improvement_id":"B","effective_at":"2026-01-01T00:00:00Z"},{"improvement_id":"A","effective_at":"2026-01-02T00:00:00Z"}]`,
 			`[{"improvement_id":"A","effective_at":"2026-01-02T00:00:00Z"},{"improvement_id":"B","effective_at":"2026-01-01T00:00:00Z"}]`,

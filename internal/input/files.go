@@ -125,7 +125,13 @@ func (c checker) task(task map[string]any, where string, index taskIndex) (Task,
 	if err != nil {
 		return read, err
 	}
-	if err := c.each(pulls, join(where, "pull_requests"), c.pullRequest); err != nil {
+	if err := c.each(pulls, join(where, "pull_requests"), func(pull map[string]any, where string) error {
+		if err := c.pullRequest(pull, where); err != nil {
+			return err
+		}
+		read.Pulls = append(read.Pulls, readPullRequest(pull))
+		return nil
+	}); err != nil {
 		return read, err
 	}
 	read.PullRequests = len(pulls)
@@ -215,6 +221,22 @@ func (c checker) pullRequest(pull map[string]any, where string) error {
 		}
 		return c.address(fix, where)
 	})
+}
+
+// readPullRequest reads a pull request that the checks have passed.
+func readPullRequest(pull map[string]any) PullRequest {
+	read := PullRequest{State: readValue(pull, "state")}
+	if read.State.Text != "merged" {
+		return read
+	}
+	read.Method, read.RulesCommit = readValue(pull, "merge_method"), readValue(pull, "rules_commit")
+	// The checks have passed: there is exactly one category, a text that is known, and each fix is an object.
+	read.Category = Value{Present: true, Text: pull["categories"].([]any)[0].(string)}
+	for _, item := range pull["post_merge_fixes"].([]any) {
+		fix := item.(map[string]any)
+		read.Fixes = append(read.Fixes, Fix{Source: readValue(fix, "source"), StartedAt: readValue(fix, "started_at"), URL: readValue(fix, "url")})
+	}
+	return read
 }
 
 // address reads the url of a task or of a fix: an address on GitHub, or a value that is not known.

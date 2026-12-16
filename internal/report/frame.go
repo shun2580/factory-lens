@@ -2,9 +2,9 @@
 //
 // The shape of the JSON is schema/report.schema.json. The conditions of the run are written in full. Of what is counted, this
 // version reads the tasks and their events: it leaves out the tasks that the specification leaves out, lists the values that
-// the records do not give, gives the lead times, classifies the events with the manual ledger and gives the tables of the
-// stages, the kinds and the passes on a rerun. The share of fixes after a merge and the before and after comparisons are
-// left to later changes and are written as "not shown" with the reason no_data.
+// the records do not give, gives the lead times, classifies the events with the manual ledger, gives the tables of the
+// stages, the kinds and the passes on a rerun, and gives the share of fixes after a merge. The before and after
+// comparisons are left to a later change and are written as "not shown" with the reason no_data.
 package report
 
 import (
@@ -100,13 +100,13 @@ type classification struct {
 }
 
 type tables struct {
-	Stages             any           `json:"stages"`
-	CauseByDetected    any           `json:"cause_by_detected"`
-	ReviewCannotDecide any           `json:"review_cannot_decide"`
-	InterventionKinds  any           `json:"intervention_kinds"`
-	LeadTime           any           `json:"lead_time"`
-	CIRerunPasses      any           `json:"ci_rerun_passes"`
-	PostMergeFixes     tableNotShown `json:"post_merge_fixes"`
+	Stages             any `json:"stages"`
+	CauseByDetected    any `json:"cause_by_detected"`
+	ReviewCannotDecide any `json:"review_cannot_decide"`
+	InterventionKinds  any `json:"intervention_kinds"`
+	LeadTime           any `json:"lead_time"`
+	CIRerunPasses      any `json:"ci_rerun_passes"`
+	PostMergeFixes     any `json:"post_merge_fixes"`
 }
 
 // NoData is the reason of a table that has nothing to be made of, and of the tables that are not counted yet.
@@ -124,7 +124,12 @@ func Frame(c Conditions) ([]byte, error) {
 		return nil, err
 	}
 	a := analyze(c.Tasks, start)
+	observed, err := time.Parse(time.RFC3339, c.ObservedAsOf)
+	if err != nil {
+		return nil, err
+	}
 	a.countEvents(c.Ledger, c.Escalations, start)
+	a.countMerges(observed)
 	// A list that has nothing in it is written as [], never as null.
 	if a.exclusions == nil {
 		a.exclusions = []exclusion{}
@@ -171,7 +176,7 @@ func Frame(c Conditions) ([]byte, error) {
 		Tables: tables{
 			Stages: a.stagesTable(over), CauseByDetected: a.crossTable(), ReviewCannotDecide: a.cannotDecideTable(over),
 			InterventionKinds: a.kindsTable(), LeadTime: leadTimeTable, CIRerunPasses: a.rerunTable(),
-			PostMergeFixes: a.notShown("post_merge_fixes"),
+			PostMergeFixes: a.postMergeTable(c.MinTasksPerSide),
 		},
 		Comparisons: a.notShown("comparisons"),
 		Events:      a.events,

@@ -144,7 +144,7 @@ func TestStageTablesCrossTableAndKindsAreTheExpectedOnes(t *testing.T) {
 			t.Errorf("%s: %v excluded, want 1", table, got)
 		}
 	}
-	if got := member(t, document, "tables.post_merge_fixes.status"); got != "not_shown" {
+	if got := member(t, document, "tables.post_merge_fixes.status"); got != "shown" {
 		t.Errorf("the share of fixes after a merge is %v", got)
 	}
 	if !strings.Contains(markdown, "| タスクの記述 | 1(50.0%) |") {

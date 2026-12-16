@@ -52,6 +52,7 @@ type taskEntry struct {
 	CreatedAt any     `json:"created_at"`
 	MergedAt  any     `json:"merged_at,omitempty"`
 	ClosedAt  any     `json:"closed_at,omitempty"`
+	Merge     *merge  `json:"merge,omitempty"`
 }
 
 type leadTimeTask struct {
