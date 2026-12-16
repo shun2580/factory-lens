@@ -1,0 +1,15 @@
+# A manual classification ledger of made-up records. The intervention of an unknown kind has no entry.
+schema_version: "1"
+entries:
+  - task: example/alpha#1
+    event_id: a1-review-2
+    cause_stage: task_description
+  - task: example/alpha#1
+    event_id: a1-build-1
+    cause_stage: agent_implementation
+  - task: example/alpha#1
+    event_id: esc-4
+    cause_stage: ci
+  - task: example/alpha#1
+    event_id: esc-5
+    cause_stage: agent_implementation

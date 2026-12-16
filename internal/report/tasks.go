@@ -37,9 +37,13 @@ type exclusion struct {
 }
 
 type missingEntry struct {
-	Field  string  `json:"field"`
-	Reason string  `json:"reason"`
-	Task   taskRef `json:"task"`
+	Field   string `json:"field"`
+	Reason  string `json:"reason"`
+	Task    any    `json:"task"` // the task, or a missing value for an escalation record that names none
+	EventID string `json:"event_id,omitempty"`
+
+	// source says what kind of record the value is of, so that a table counts in its gaps only the values that it reads.
+	source string
 }
 
 type taskEntry struct {
@@ -68,14 +72,22 @@ type leadTime struct {
 	ClosedUnmerged closedUnmerged `json:"closed_unmerged"`
 }
 
-// readsOf names, for each table, the fields of the missing list that the table reads (the description of gaps in
-// schema/report.schema.json). A table counts the entries of the list for these fields, each entry once, in its gaps. The
-// fields of the events are not in the list yet: the contracts that count the events add them.
+// readsOf names, for each table, the values of the missing list that the table reads, as the kind of record and the field
+// (the description of gaps in schema/report.schema.json). A table counts the entries of the list for these values, each
+// entry once, in its gaps. A time of a CI run is read because it decides which run of a check on a commit is the last;
+// "ci_mixed" is the time of a run of a check whose runs have different results, which a pass on a rerun reads too.
 var readsOf = map[string][]string{
-	"lead_time":        {"created_at", "merged_at"},
-	"post_merge_fixes": {"merged_at", "started_at"},
-	"comparisons":      {"created_at", "merged_at"},
+	"stages":               {"review.verdict", "escalation.detected_stage", "escalation.task", "ci_run.time", "ci_mixed.time"},
+	"cause_by_detected":    {"review.verdict", "escalation.detected_stage", "ci_run.time", "ci_mixed.time"},
+	"review_cannot_decide": {"review.verdict"},
+	"lead_time":            {"task.created_at", "task.merged_at"},
+	"ci_rerun_passes":      {"ci_mixed.time"},
+	"post_merge_fixes":     {"task.merged_at", "fix.started_at"},
+	"comparisons":          {"task.created_at", "task.merged_at", "escalation.detected_stage", "escalation.task"},
 }
+
+// classified names the tables whose gaps count the events that have no cause stage.
+var classified = []string{"stages", "cause_by_detected", "review_cannot_decide", "comparisons"}
 
 // analysis is what the report holds of the tasks of the measurement.
 type analysis struct {
@@ -83,6 +95,11 @@ type analysis struct {
 	missing    []missingEntry
 	tasks      []taskEntry
 	leadTime   leadTime
+
+	read         []input.Task // the tasks of the list of tasks, whose events are counted
+	events       []event
+	needing      int // the events that need a cause stage
+	unclassified int // those of them that have none
 }
 
 func refOf(t input.Task) taskRef {
@@ -154,7 +171,7 @@ func analyze(tasks []input.Task, start time.Time) analysis {
 		}
 		note := func(field string, v input.Value) any {
 			if !v.Known() {
-				a.missing = append(a.missing, missingEntry{Field: field, Reason: reasonUnknownValue, Task: ref})
+				a.missing = append(a.missing, missingEntry{Field: field, Reason: reasonUnknownValue, Task: ref, source: "task"})
 			}
 			return valueOrMissing(v)
 		}
@@ -182,15 +199,14 @@ func analyze(tasks []input.Task, start time.Time) analysis {
 			a.leadTime.ClosedUnmerged.Tasks = append(a.leadTime.ClosedUnmerged.Tasks, ref)
 		}
 		a.tasks = append(a.tasks, entry)
+		a.read = append(a.read, t)
 	}
 
 	byTask := func(x, y taskRef) int {
 		return cmp.Or(cmp.Compare(x.Repository, y.Repository), cmp.Compare(x.IssueNumber, y.IssueNumber))
 	}
 	slices.SortFunc(a.exclusions, func(x, y exclusion) int { return byTask(x.Task, y.Task) })
-	slices.SortFunc(a.missing, func(x, y missingEntry) int {
-		return cmp.Or(byTask(x.Task, y.Task), cmp.Compare(x.Field, y.Field))
-	})
+	a.sortMissing()
 	slices.SortFunc(a.tasks, func(x, y taskEntry) int { return byTask(x.Ref, y.Ref) })
 	slices.SortFunc(a.leadTime.Tasks, func(x, y leadTimeTask) int { return byTask(x.Task, y.Task) })
 	slices.SortFunc(a.leadTime.ClosedUnmerged.Tasks, byTask)
@@ -198,6 +214,39 @@ func analyze(tasks []input.Task, start time.Time) analysis {
 	a.leadTime.ClosedUnmerged.Count = len(a.leadTime.ClosedUnmerged.Tasks)
 	a.leadTime.MedianSeconds = median(seconds)
 	return a
+}
+
+// taskSortKey orders tasks as CheckOrder does: by repository, then issue number, a missing task last.
+func taskSortKey(task any) string {
+	if ref, ok := task.(taskRef); ok {
+		return fmt.Sprintf("0%s\x00%020d", ref.Repository, ref.IssueNumber)
+	}
+	return "1"
+}
+
+// timeSortKey orders a time before a value that is missing.
+func timeSortKey(value any) string {
+	if text, ok := value.(string); ok {
+		return "0" + text
+	}
+	return "1"
+}
+
+// sortMissing puts the missing list in the order that the description of the list in report.schema.json names: task, then
+// the time of the event of the entry, then event id, then field (see missingKeyOf, which holds a report to it).
+func (a *analysis) sortMissing() {
+	times := map[string]any{}
+	for _, e := range a.events {
+		times[taskSortKey(e.Task)+"\x00"+e.EventID] = e.Time
+	}
+	key := func(m missingEntry) string {
+		when, named := "1", "1"
+		if m.EventID != "" {
+			when, named = timeSortKey(times[taskSortKey(m.Task)+"\x00"+m.EventID]), "0"+m.EventID
+		}
+		return taskSortKey(m.Task) + "\x00" + when + "\x00" + named + "\x00" + m.Field
+	}
+	slices.SortStableFunc(a.missing, func(x, y missingEntry) int { return cmp.Compare(key(x), key(y)) })
 }
 
 // median is the middle value of the lead times, or the mean of the two in the middle when there are an even number of them.
@@ -214,11 +263,15 @@ func median(seconds []int64) any {
 }
 
 // gapsOf counts what is missing, unclassified and excluded for one table. missing counts the entries of the missing list for
-// the fields that the table reads. Nothing is classified yet, so unclassified is 0.
+// the values that the table reads; unclassified counts the events with no cause stage for the tables that are made of the
+// cause stages.
 func (a analysis) gapsOf(table string) gaps {
 	g := gaps{Excluded: len(a.exclusions)}
+	if slices.Contains(classified, table) {
+		g.Unclassified = a.unclassified
+	}
 	for _, entry := range a.missing {
-		if slices.Contains(readsOf[table], entry.Field) {
+		if slices.Contains(readsOf[table], entry.source+"."+entry.Field) {
 			g.Missing++
 		}
 	}

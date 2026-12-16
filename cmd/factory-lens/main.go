@@ -2,9 +2,10 @@
 // and as Markdown. The specification is docs/spec.md.
 //
 // This version reads the four input files and checks them, and writes the report: the conditions of the run, the tasks that
-// are left out of the report (several pull requests, outside the period, spanning its start), the values of the tasks that
-// the records do not give, and the lead times. The other tables are "not shown" with the reason no_data: nothing else is
-// counted yet.
+// are left out of the report (several pull requests, outside the period, spanning its start), the values that the records do
+// not give, the lead times, the events with their cause stage from the manual ledger, and the tables of the stages, the kinds
+// of the interventions and the passes on a rerun. The share of fixes after a merge and the before and after comparisons are
+// "not shown" with the reason no_data: they are not counted yet.
 //
 // Exit status:
 //
@@ -126,6 +127,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		FactoryHistoryPath:         o.paths.FactoryHistory,
 		CountingRulesVersion:       loaded.CountingRulesVersion,
 		Tasks:                      loaded.Tasks,
+		Ledger:                     loaded.Ledger,
+		Escalations:                loaded.Escalations,
 		UnclassifiedRatioThreshold: o.unclassifiedThreshold, MinTasksPerSide: o.minTasksPerSide,
 		PeriodStart: periodStart, ObservedAsOf: observedAsOf,
 	})

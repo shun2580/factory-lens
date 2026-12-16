@@ -1,0 +1,11 @@
+{
+  "schema_version": "1",
+  "counting_rules_version": "example-rules-1",
+  "factory_commit": "0123456789abcdef0123456789abcdef01234567",
+  "tool_digests": {
+    "gate-tool": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "tasks": [
+    {"repository": "example/alpha", "issue_number": 1, "url": "https://github.com/example/alpha/issues/1", "labels": [], "created_at": "2026-01-02T00:00:00Z", "state": "merged", "merged_at": "2026-01-04T00:00:00Z", "pull_requests": [{"number": 11, "state": "merged", "merge_method": "human", "categories": ["docs"], "rules_commit": "fedcba9876543210fedcba9876543210fedcba98", "post_merge_fixes": []}], "human_interventions": [{"event_id": "a1-unknown", "kind": "不明", "time": "?"}], "off_github_interventions": [], "ai_reviews": [{"event_id": "a1-review-1", "verdict": "?", "time": "2026-01-02T04:00:00Z"}, {"event_id": "a1-review-2", "verdict": "rejection", "time": "不明"}], "ci_runs": [{"event_id": "a1-build-1", "check": "build", "commit": "1111111111111111111111111111111111111111", "role": "ci", "result": "failure", "time": "?"}, {"event_id": "a1-test-1", "check": "test", "commit": "2222222222222222222222222222222222222222", "role": "ci", "result": "failure", "time": "2026-01-02T02:00:00Z"}, {"event_id": "a1-test-2", "check": "test", "commit": "2222222222222222222222222222222222222222", "role": "ci", "result": "success", "time": "?"}, {"event_id": "a1-lint-1", "check": "lint", "commit": "3333333333333333333333333333333333333333", "role": "ci", "result": "?", "time": "2026-01-02T02:00:00Z"}, {"event_id": "a1-scan-1", "check": "scan", "commit": "4444444444444444444444444444444444444444", "role": "?", "result": "failure", "time": "2026-01-02T02:00:00Z"}]}
+  ]
+}

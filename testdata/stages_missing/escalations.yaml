@@ -1,0 +1,13 @@
+# Made-up escalation records: esc-4 and esc-6 are from before the field of the tasks, esc-5 from before the field of the stage.
+# esc-6 is also from before the start of the period.
+schema_version: "1"
+records:
+  - record_id: esc-4
+    stage: ci
+    time: 2026-01-02T07:00:00Z
+  - record_id: esc-5
+    tasks: [example/alpha#1]
+    time: 2026-01-02T08:00:00Z
+  - record_id: esc-6
+    stage: ci
+    time: 2025-12-01T00:00:00Z

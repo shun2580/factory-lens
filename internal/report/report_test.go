@@ -103,8 +103,8 @@ func TestFrameStartsWithTheConditionsOfTheRun(t *testing.T) {
 	}
 }
 
-// TestFrameKeepsEveryPlaceForLaterChanges holds that nothing is counted yet: every table stays in the report, not shown, with
-// the reason, and the counts of the gaps are there.
+// TestFrameKeepsEveryPlaceForLaterChanges holds that with no task and no record every table stays in the report, not shown,
+// with the reason, and the counts of the gaps are there.
 func TestFrameKeepsEveryPlaceForLaterChanges(t *testing.T) {
 	document, err := Frame(conditions())
 	if err != nil {

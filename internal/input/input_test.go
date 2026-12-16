@@ -75,7 +75,7 @@ func TestMadeUpInputsAreRead(t *testing.T) {
 		CountingRulesVersion: "example-rules-1",
 	}
 	tasks := loaded.Tasks
-	loaded.Tasks = nil
+	loaded.Tasks, loaded.Ledger, loaded.Escalations = nil, nil, nil
 	if !reflect.DeepEqual(*loaded, want) {
 		t.Fatalf("loaded %+v, want %+v", *loaded, want)
 	}
@@ -474,5 +474,29 @@ func TestRefusalOfAVersionThatHoldsMoreThanATextNamesOnlyItsType(t *testing.T) {
 				t.Fatalf("the reason is\n  %q\nwant\n  %q", got, c.want)
 			}
 		})
+	}
+}
+
+// TestLedgerAndRecordsThatCannotBeToldApartAreRefused holds the two refusals that the classification needs: one event with two
+// cause stages, and an escalation record whose id is also the id of an event.
+func TestLedgerAndRecordsThatCannotBeToldApartAreRefused(t *testing.T) {
+	for _, c := range []struct{ name, file, old, replacement, want string }{
+		{"two stages for one event", "ledger.yaml", "    event_id: ev-a1-terminal\n", "    event_id: rv-a1-1\n",
+			"ledger.yaml: entries[1].cause_stage: the event rv-a1-1 already has the cause stage task_description at entries[0]"},
+		{"record id of an event", "escalations.yaml", "record_id: esc-0", "record_id: rv-b1-1",
+			"escalations.yaml: records[1].record_id: the record id rv-b1-1 is also the id of an event of example/beta#1"},
+	} {
+		dir := copyInputs(t)
+		edit(t, dir, c.file, c.old, c.replacement)
+		_, err := load(dir)
+		if got := reason(t, dir, err); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+	// An entry that is written twice with one stage is read.
+	dir := copyInputs(t)
+	edit(t, dir, "ledger.yaml", "    event_id: ev-a1-terminal\n    cause_stage: agent_implementation\n", "    event_id: rv-a1-1\n    cause_stage: task_description\n")
+	if _, err := load(dir); err != nil {
+		t.Fatal(err)
 	}
 }
