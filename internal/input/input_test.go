@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -73,8 +74,25 @@ func TestMadeUpInputsAreRead(t *testing.T) {
 		MeasurementVersion: "1", LedgerVersion: "1", EscalationsVersion: "1", ImprovementsVersion: "1",
 		CountingRulesVersion: "example-rules-1",
 	}
-	if *loaded != want {
+	tasks := loaded.Tasks
+	loaded.Tasks = nil
+	if !reflect.DeepEqual(*loaded, want) {
 		t.Fatalf("loaded %+v, want %+v", *loaded, want)
+	}
+	if len(tasks) != 3 {
+		t.Fatalf("read %d tasks, want 3", len(tasks))
+	}
+	// The times are in UTC, a value that is not known is marked, and the pull requests are counted.
+	first, second, third := tasks[0], tasks[1], tasks[2]
+	if first.Repository != "example/alpha" || first.IssueNumber != 1 || first.State != (Value{Present: true, Text: "merged"}) ||
+		first.MergedAt != (Value{Present: true, Text: "2026-01-03T06:00:00Z"}) || first.ClosedAt.Present || first.PullRequests != 1 {
+		t.Errorf("first task read as %+v", first)
+	}
+	if second.State.Text != "closed_unmerged" || second.ClosedAt.Text != "2026-01-02T12:00:00Z" || second.MergedAt.Present || second.PullRequests != 0 {
+		t.Errorf("second task read as %+v", second)
+	}
+	if !third.CreatedAt.Unknown || third.CreatedAt.Known() || third.CreatedAt.Text != "" || third.State.Text != "open" || third.PullRequests != 1 {
+		t.Errorf("third task read as %+v", third)
 	}
 }
 
@@ -125,6 +143,10 @@ func TestInputsAreRefused(t *testing.T) {
 		{"ledger event of another task", "ledger.yaml", "task: example/alpha#1\n    event_id: rv-a1-1", "task: example/beta#1\n    event_id: rv-a1-1", "ledger.yaml: entries[0].event_id: the event rv-a1-1 is not an event of example/beta#1 in the measurement, nor an escalation record"},
 		{"ledger names a record of other tasks", "escalations.yaml", "tasks: [example/alpha#1, example/alpha#2]", "tasks: [example/alpha#2]", "ledger.yaml: entries[2].event_id: the escalation record esc-1 does not name the task example/alpha#1"},
 		{"ledger task in a wrong form", "ledger.yaml", "task: example/alpha#1\n    event_id: rv-a1-1", "task: alpha-1\n    event_id: rv-a1-1", "ledger.yaml: entries[0].task: must be a task written as repository#issue_number"},
+
+		// A merge or a closing before the creation of the issue: no lead time can be made of it.
+		{"merge before the creation", "measurement.json", `"merged_at": "2026-01-03T06:00:00Z"`, `"merged_at": "2026-01-01T06:00:00Z"`, "measurement.json: tasks[0].merged_at: is earlier than created_at"},
+		{"closing before the creation", "measurement.json", `"closed_at": "2026-01-02T12:00:00Z"`, `"closed_at": "2026-01-01T12:00:00+09:00"`, "measurement.json: tasks[1].closed_at: is earlier than created_at"},
 
 		// A value that is not of the form of the input.
 		{"state that is not one", "measurement.json", "\"state\": \"merged\",\n      \"merged_at\"", "\"state\": \"done\",\n      \"merged_at\"", `measurement.json: tasks[0].state: "done" is not one of: merged, closed_unmerged, open`},

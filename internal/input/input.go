@@ -32,6 +32,7 @@ type Paths struct {
 type Loaded struct {
 	MeasurementVersion, LedgerVersion, EscalationsVersion, ImprovementsVersion string
 	CountingRulesVersion                                                       string
+	Tasks                                                                      []Task // in the order of the measurement
 }
 
 // Refusal says which input is refused, where in it and why. Its text is the one line that the command prints.

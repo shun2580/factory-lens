@@ -1,8 +1,10 @@
 // Command factory-lens reads the records of a factory run and writes a report of which step to improve next, as JSON
 // and as Markdown. The specification is docs/spec.md.
 //
-// This version reads the four input files and checks them, and writes the frame of the report: the conditions of the
-// run, and every table as "not shown" with the reason no_data. Nothing is counted yet.
+// This version reads the four input files and checks them, and writes the report: the conditions of the run, the tasks that
+// are left out of the report (several pull requests, outside the period, spanning its start), the values of the tasks that
+// the records do not give, and the lead times. The other tables are "not shown" with the reason no_data: nothing else is
+// counted yet.
 //
 // Exit status:
 //
@@ -123,6 +125,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		ImprovementsPath: o.paths.Improvements, ImprovementsVersion: loaded.ImprovementsVersion,
 		FactoryHistoryPath:         o.paths.FactoryHistory,
 		CountingRulesVersion:       loaded.CountingRulesVersion,
+		Tasks:                      loaded.Tasks,
 		UnclassifiedRatioThreshold: o.unclassifiedThreshold, MinTasksPerSide: o.minTasksPerSide,
 		PeriodStart: periodStart, ObservedAsOf: observedAsOf,
 	})

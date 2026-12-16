@@ -1,13 +1,17 @@
 // Package report builds the JSON report of factory-lens and makes the Markdown report from it.
 //
-// The shape of the JSON is schema/report.schema.json. This change builds the frame of the report: the conditions of the
-// run are written in full, and everything that is counted is left to later changes and is written as "not shown" with the
-// reason no_data, or as an empty list.
+// The shape of the JSON is schema/report.schema.json. The conditions of the run are written in full. Of what is counted, this
+// version reads the tasks: it leaves out the tasks that the specification leaves out, lists the values of the tasks that
+// the records do not give, and gives the lead times. Everything else is left to later changes and is written as "not shown"
+// with the reason no_data, or as an empty list.
 package report
 
 import (
 	"bytes"
 	"encoding/json"
+	"time"
+
+	"github.com/shun2580/factory-lens/internal/input"
 )
 
 // Conditions are the conditions of one run, as the report writes them first.
@@ -18,6 +22,7 @@ type Conditions struct {
 	ImprovementsPath, ImprovementsVersion string
 	FactoryHistoryPath                    string
 	CountingRulesVersion                  string
+	Tasks                                 []input.Task // as the measurement gives them
 	UnclassifiedRatioThreshold            float64
 	MinTasksPerSide                       int
 	PeriodStart, ObservedAsOf             string // RFC 3339 in UTC, written with Z
@@ -32,12 +37,12 @@ type document struct {
 	ReportVersion  int            `json:"report_version"`
 	Run            run            `json:"run"`
 	Classification classification `json:"classification"`
-	Exclusions     []any          `json:"exclusions"`
-	Missing        []any          `json:"missing"`
+	Exclusions     []exclusion    `json:"exclusions"`
+	Missing        []missingEntry `json:"missing"`
 	Tables         tables         `json:"tables"`
 	Comparisons    tableNotShown  `json:"comparisons"`
 	Events         []any          `json:"events"`
-	Tasks          []any          `json:"tasks"`
+	Tasks          []taskEntry    `json:"tasks"`
 }
 
 type run struct {
@@ -96,7 +101,7 @@ type tables struct {
 	CauseByDetected    tableNotShown `json:"cause_by_detected"`
 	ReviewCannotDecide tableNotShown `json:"review_cannot_decide"`
 	InterventionKinds  tableNotShown `json:"intervention_kinds"`
-	LeadTime           tableNotShown `json:"lead_time"`
+	LeadTime           any           `json:"lead_time"`
 	CIRerunPasses      tableNotShown `json:"ci_rerun_passes"`
 	PostMergeFixes     tableNotShown `json:"post_merge_fixes"`
 }
@@ -105,13 +110,40 @@ type tables struct {
 // the same word is the reason of a table that is built from inputs that hold nothing for it.
 const NoData = "no_data"
 
-func frameTable() tableNotShown {
-	return tableNotShown{Status: "not_shown", Reason: NoData}
+func (a analysis) notShown(table string) tableNotShown {
+	return tableNotShown{Status: "not_shown", Reason: NoData, Gaps: a.gapsOf(table)}
 }
 
-// Frame writes the JSON report: the conditions of the run, and the places of everything that later changes count.
-// The text ends with a newline.
+// Frame writes the JSON report: the conditions of the run, what is read of the tasks, and the places of everything that later
+// changes count. The text ends with a newline.
 func Frame(c Conditions) ([]byte, error) {
+	start, err := time.Parse(time.RFC3339, c.PeriodStart)
+	if err != nil {
+		return nil, err
+	}
+	a := analyze(c.Tasks, start)
+	// A list that has nothing in it is written as [], never as null.
+	if a.exclusions == nil {
+		a.exclusions = []exclusion{}
+	}
+	if a.missing == nil {
+		a.missing = []missingEntry{}
+	}
+	if a.tasks == nil {
+		a.tasks = []taskEntry{}
+	}
+	a.leadTime.Status, a.leadTime.Gaps = "shown", a.gapsOf("lead_time")
+	if a.leadTime.Tasks == nil {
+		a.leadTime.Tasks = []leadTimeTask{}
+	}
+	if a.leadTime.ClosedUnmerged.Tasks == nil {
+		a.leadTime.ClosedUnmerged.Tasks = []taskRef{}
+	}
+	// With no task to read, the table has no data to give.
+	var leadTimeTable any = a.leadTime
+	if len(a.tasks) == 0 {
+		leadTimeTable = a.notShown("lead_time")
+	}
 	d := document{
 		ReportVersion: 1,
 		Run: run{
@@ -127,15 +159,16 @@ func Frame(c Conditions) ([]byte, error) {
 			ObservedAsOf:         c.ObservedAsOf,
 		},
 		Classification: classification{UnclassifiedRatio: notShown{Status: "not_shown", Reason: NoData}},
-		Exclusions:     []any{},
-		Missing:        []any{},
+		Exclusions:     a.exclusions,
+		Missing:        a.missing,
 		Tables: tables{
-			Stages: frameTable(), CauseByDetected: frameTable(), ReviewCannotDecide: frameTable(),
-			InterventionKinds: frameTable(), LeadTime: frameTable(), CIRerunPasses: frameTable(), PostMergeFixes: frameTable(),
+			Stages: a.notShown("stages"), CauseByDetected: a.notShown("cause_by_detected"), ReviewCannotDecide: a.notShown("review_cannot_decide"),
+			InterventionKinds: a.notShown("intervention_kinds"), LeadTime: leadTimeTable, CIRerunPasses: a.notShown("ci_rerun_passes"),
+			PostMergeFixes: a.notShown("post_merge_fixes"),
 		},
-		Comparisons: frameTable(),
+		Comparisons: a.notShown("comparisons"),
 		Events:      []any{},
-		Tasks:       []any{},
+		Tasks:       a.tasks,
 	}
 	d.Run.Inputs.FactoryHistory.Path = c.FactoryHistoryPath
 
