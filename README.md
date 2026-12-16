@@ -3,9 +3,11 @@
 A command line tool, written in Go, that reads the records of a software factory run and reports which step to improve
 next, from measured values and a manual classification. The specification (in Japanese) is [docs/spec.md](docs/spec.md).
 
-Status: the command reads the four input files, checks them, and writes the frame of the report as JSON and as Markdown.
-Nothing is counted yet: every table is written as "not shown", with the reason `no_data`. The shape of the JSON is
-[schema/report.schema.json](schema/report.schema.json).
+Status: the command reads the four input files, checks them, and writes the report as JSON and as Markdown. It leaves out
+the tasks that the specification leaves out (several pull requests, outside the period, spanning its start), lists the
+values of the tasks that the records do not give, and gives the lead times. The other tables are written as "not shown",
+with the reason `no_data`: nothing else is counted yet, and a 0 in the counts above them means "not counted". The shape of
+the JSON is [schema/report.schema.json](schema/report.schema.json).
 
 ```
 go run ./cmd/factory-lens \

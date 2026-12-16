@@ -49,47 +49,54 @@ func (c checker) measurement(document any, loaded *Loaded) (taskIndex, error) {
 	}
 	index := taskIndex{}
 	err = c.each(tasks, "tasks", func(task map[string]any, where string) error {
-		return c.task(task, where, index)
+		read, err := c.task(task, where, index)
+		if err != nil {
+			return err
+		}
+		loaded.Tasks = append(loaded.Tasks, read)
+		return nil
 	})
 	return index, err
 }
 
-func (c checker) task(task map[string]any, where string, index taskIndex) error {
+func (c checker) task(task map[string]any, where string, index taskIndex) (Task, error) {
+	var read Task
 	repository, err := c.text(task, where, "repository", false)
 	if err != nil {
-		return err
+		return read, err
 	}
 	number, err := c.whole(task, where, "issue_number")
 	if err != nil {
-		return err
+		return read, err
 	}
 	if err := c.address(task, where); err != nil {
-		return err
+		return read, err
 	}
 	key := repository + "#" + itoa(number)
 	if _, twice := index[key]; twice {
-		return c.refuse(where, "the task %s is given twice", key)
+		return read, c.refuse(where, "the task %s is given twice", key)
 	}
 	events := map[string]bool{}
 	index[key] = events
+	read.Repository, read.IssueNumber, read.URL = repository, number, readValue(task, "url")
 
 	labels, err := c.list(task, where, "labels")
 	if err != nil {
-		return err
+		return read, err
 	}
 	for i, label := range labels {
 		if text, ok := label.(string); !ok || text == "" {
-			return c.refuse(at(join(where, "labels"), i), "must be a non-empty text")
+			return read, c.refuse(at(join(where, "labels"), i), "must be a non-empty text")
 		}
 	}
 	if err := c.time(task, where, "created_at", true); err != nil {
-		return err
+		return read, err
 	}
-	// A state that is not known is read: the task is then neither required to have a merge time nor a closing time. What the
-	// later contracts do with such a task (a missing value or an exclusion) is for them to decide.
+	// A state that is not known is read: the task is then neither required to have a merge time nor a closing time. The
+	// report counts the state as a missing value and puts the task in no table.
 	state, err := c.enum(task, where, "state", true, "merged", "closed_unmerged", "open")
 	if err != nil {
-		return err
+		return read, err
 	}
 	// The two times are checked in this order, so that a task with both of them broken is refused with the same line every time.
 	for _, field := range []struct {
@@ -98,18 +105,29 @@ func (c checker) task(task map[string]any, where string, index taskIndex) error 
 	}{{"merged_at", state == "merged"}, {"closed_at", state == "closed_unmerged"}} {
 		if _, present := task[field.name]; present || field.required {
 			if err := c.time(task, where, field.name, true); err != nil {
-				return err
+				return read, err
 			}
+		}
+	}
+	read.State, read.CreatedAt = readValue(task, "state"), readValue(task, "created_at")
+	read.MergedAt, read.ClosedAt = readValue(task, "merged_at"), readValue(task, "closed_at")
+	// A merge or a closing that is before the creation of the issue cannot be a lead time, and no value of the task
+	// could be trusted with it, so the input is refused.
+	for _, name := range []string{"merged_at", "closed_at"} {
+		later, earlier := readValue(task, name), read.CreatedAt
+		if later.Known() && earlier.Known() && later.Text < earlier.Text {
+			return read, c.refuse(join(where, name), "is earlier than created_at")
 		}
 	}
 
 	pulls, err := c.list(task, where, "pull_requests")
 	if err != nil {
-		return err
+		return read, err
 	}
 	if err := c.each(pulls, join(where, "pull_requests"), c.pullRequest); err != nil {
-		return err
+		return read, err
 	}
+	read.PullRequests = len(pulls)
 
 	kinds := []struct {
 		name  string
@@ -123,13 +141,13 @@ func (c checker) task(task map[string]any, where string, index taskIndex) error 
 	for _, kind := range kinds {
 		items, err := c.list(task, where, kind.name)
 		if err != nil {
-			return err
+			return read, err
 		}
 		if err := c.each(items, join(where, kind.name), kind.check); err != nil {
-			return err
+			return read, err
 		}
 	}
-	return nil
+	return read, nil
 }
 
 func (c checker) pullRequest(pull map[string]any, where string) error {

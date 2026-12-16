@@ -1,0 +1,471 @@
+{
+  "schema_version": "1",
+  "counting_rules_version": "example-rules-1",
+  "factory_commit": "0123456789abcdef0123456789abcdef01234567",
+  "tool_digests": {
+    "gate-tool": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "tasks": [
+    {
+      "repository": "example/alpha",
+      "issue_number": 1,
+      "url": "https://github.com/example/alpha/issues/1",
+      "labels": [],
+      "created_at": "2026-01-02T00:00:00Z",
+      "state": "merged",
+      "merged_at": "2026-01-03T06:00:00Z",
+      "pull_requests": [
+        {
+          "number": 11,
+          "state": "merged",
+          "merge_method": "human",
+          "categories": [
+            "docs"
+          ],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": []
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/alpha",
+      "issue_number": 2,
+      "url": "https://github.com/example/alpha/issues/2",
+      "labels": [],
+      "created_at": "2026-01-02T12:00:00Z",
+      "state": "merged",
+      "merged_at": "2026-01-02T18:00:00Z",
+      "pull_requests": [
+        {
+          "number": 12,
+          "state": "merged",
+          "merge_method": "human",
+          "categories": [
+            "docs"
+          ],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": []
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/alpha",
+      "issue_number": 3,
+      "url": "https://github.com/example/alpha/issues/3",
+      "labels": [],
+      "created_at": "2026-01-05T00:00:00Z",
+      "state": "merged",
+      "merged_at": "2026-01-07T00:00:00Z",
+      "pull_requests": [
+        {
+          "number": 13,
+          "state": "merged",
+          "merge_method": "human",
+          "categories": [
+            "docs"
+          ],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": []
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/alpha",
+      "issue_number": 4,
+      "url": "https://github.com/example/alpha/issues/4",
+      "labels": [],
+      "created_at": "2026-01-03T00:00:00Z",
+      "state": "closed_unmerged",
+      "closed_at": "2026-01-03T12:00:00Z",
+      "pull_requests": [
+        {
+          "number": 14,
+          "state": "closed"
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/alpha",
+      "issue_number": 5,
+      "url": "https://github.com/example/alpha/issues/5",
+      "labels": [],
+      "created_at": "2026-01-02T00:00:00Z",
+      "state": "merged",
+      "merged_at": "2026-01-04T00:00:00Z",
+      "pull_requests": [
+        {
+          "number": 15,
+          "state": "closed"
+        },
+        {
+          "number": 16,
+          "state": "merged",
+          "merge_method": "human",
+          "categories": [
+            "docs"
+          ],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": []
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/alpha",
+      "issue_number": 6,
+      "url": "https://github.com/example/alpha/issues/6",
+      "labels": [],
+      "created_at": "2025-12-20T00:00:00Z",
+      "state": "merged",
+      "merged_at": "2025-12-28T00:00:00Z",
+      "pull_requests": [
+        {
+          "number": 17,
+          "state": "merged",
+          "merge_method": "human",
+          "categories": [
+            "docs"
+          ],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": []
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/alpha",
+      "issue_number": 7,
+      "url": "https://github.com/example/alpha/issues/7",
+      "labels": [],
+      "created_at": "2025-12-31T23:00:00Z",
+      "state": "merged",
+      "merged_at": "2026-01-02T00:00:00Z",
+      "pull_requests": [
+        {
+          "number": 18,
+          "state": "merged",
+          "merge_method": "human",
+          "categories": [
+            "docs"
+          ],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": []
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/alpha",
+      "issue_number": 8,
+      "url": "https://github.com/example/alpha/issues/8",
+      "labels": [],
+      "created_at": "2026-01-01T00:00:00Z",
+      "state": "merged",
+      "merged_at": "2026-01-01T10:00:00Z",
+      "pull_requests": [
+        {
+          "number": 19,
+          "state": "merged",
+          "merge_method": "human",
+          "categories": [
+            "docs"
+          ],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": []
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/alpha",
+      "issue_number": 9,
+      "url": "https://github.com/example/alpha/issues/9",
+      "labels": [],
+      "created_at": "2025-12-31T23:59:59Z",
+      "state": "merged",
+      "merged_at": "2026-01-01T00:00:00Z",
+      "pull_requests": [
+        {
+          "number": 20,
+          "state": "merged",
+          "merge_method": "human",
+          "categories": [
+            "docs"
+          ],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": []
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/beta",
+      "issue_number": 1,
+      "url": "https://github.com/example/beta/issues/1",
+      "labels": [],
+      "created_at": "?",
+      "state": "merged",
+      "merged_at": "2026-01-04T00:00:00Z",
+      "pull_requests": [
+        {
+          "number": 21,
+          "state": "merged",
+          "merge_method": "human",
+          "categories": [
+            "docs"
+          ],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": []
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/beta",
+      "issue_number": 2,
+      "url": "https://github.com/example/beta/issues/2",
+      "labels": [],
+      "created_at": "2026-01-04T00:00:00Z",
+      "state": "merged",
+      "merged_at": "不明",
+      "pull_requests": [
+        {
+          "number": 22,
+          "state": "merged",
+          "merge_method": "human",
+          "categories": [
+            "docs"
+          ],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": []
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/beta",
+      "issue_number": 3,
+      "url": "https://github.com/example/beta/issues/3",
+      "labels": [],
+      "created_at": "2026-01-04T00:00:00Z",
+      "state": "?",
+      "pull_requests": [
+        {
+          "number": 23,
+          "state": "open"
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/beta",
+      "issue_number": 4,
+      "url": "https://github.com/example/beta/issues/4",
+      "labels": [],
+      "created_at": "2026-01-06T00:00:00Z",
+      "state": "open",
+      "pull_requests": [
+        {
+          "number": 24,
+          "state": "open"
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/beta",
+      "issue_number": 5,
+      "url": "https://github.com/example/beta/issues/5",
+      "labels": [],
+      "created_at": "?",
+      "state": "closed_unmerged",
+      "closed_at": "2026-01-06T00:00:00Z",
+      "pull_requests": [
+        {
+          "number": 25,
+          "state": "closed"
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/gamma",
+      "issue_number": 1,
+      "url": "https://github.com/example/gamma/issues/1",
+      "labels": [],
+      "created_at": "2025-12-30T00:00:00Z",
+      "state": "open",
+      "pull_requests": [],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/gamma",
+      "issue_number": 2,
+      "url": "https://github.com/example/gamma/issues/2",
+      "labels": [],
+      "created_at": "2025-12-20T00:00:00Z",
+      "state": "closed_unmerged",
+      "closed_at": "2025-12-25T00:00:00Z",
+      "pull_requests": [
+        {
+          "number": 26,
+          "state": "closed"
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/gamma",
+      "issue_number": 3,
+      "url": "https://github.com/example/gamma/issues/3",
+      "labels": [],
+      "created_at": "2025-12-20T00:00:00Z",
+      "state": "merged",
+      "merged_at": "?",
+      "pull_requests": [
+        {
+          "number": 27,
+          "state": "merged",
+          "merge_method": "human",
+          "categories": [
+            "docs"
+          ],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": []
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/gamma",
+      "issue_number": 4,
+      "url": "https://github.com/example/gamma/issues/4",
+      "labels": [],
+      "created_at": "2025-12-20T00:00:00Z",
+      "state": "merged",
+      "merged_at": "2025-12-28T00:00:00+00:00",
+      "pull_requests": [
+        {
+          "number": 28,
+          "state": "closed"
+        },
+        {
+          "number": 29,
+          "state": "merged",
+          "merge_method": "human",
+          "categories": [
+            "docs"
+          ],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": []
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/gamma",
+      "issue_number": 5,
+      "url": "https://github.com/example/gamma/issues/5",
+      "labels": [],
+      "created_at": "2025-12-20T00:00:00Z",
+      "state": "?",
+      "pull_requests": [
+        {
+          "number": 30,
+          "state": "open"
+        },
+        {
+          "number": 31,
+          "state": "open"
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    },
+    {
+      "repository": "example/gamma",
+      "issue_number": 6,
+      "url": "?",
+      "labels": [],
+      "created_at": "2026-01-02T00:00:00Z",
+      "state": "merged",
+      "merged_at": "2026-01-02T01:00:00Z",
+      "pull_requests": [
+        {
+          "number": 32,
+          "state": "merged",
+          "merge_method": "human",
+          "categories": [
+            "docs"
+          ],
+          "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+          "post_merge_fixes": []
+        }
+      ],
+      "human_interventions": [],
+      "off_github_interventions": [],
+      "ai_reviews": [],
+      "ci_runs": []
+    }
+  ]
+}
