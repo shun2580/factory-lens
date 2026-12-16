@@ -1,12 +1,15 @@
 package input
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // factoryHistory makes, in the directory, the git repository of the made-up history of testdata/compare/history.stream.
@@ -92,4 +95,95 @@ func TestHistoryThatCannotBeReadIsRefused(t *testing.T) {
 			t.Errorf("%s: a run that needs no stand-in: %v", dir, err)
 		}
 	}
+}
+
+// TestStandInTimeIsNotMovedByTheEnvironmentOfTheParent holds that a GIT_* variable of the parent does not reach git: with
+// an empty object directory named by the parent the history is still read.
+func TestStandInTimeIsNotMovedByTheEnvironmentOfTheParent(t *testing.T) {
+	dir := t.TempDir()
+	factoryHistory(t, dir)
+	t.Setenv("GIT_OBJECT_DIRECTORY", t.TempDir())
+	got := unrecorded("IMP-2")
+	if err := standIns(dir, got); err != nil {
+		t.Fatal(err)
+	}
+	if want := (Improvement{ID: "IMP-2", TargetStage: "ci", Time: "2026-02-20T00:00:00Z", Source: SourceSubstitute}); got[0] != want {
+		t.Fatalf("%+v, want %+v", got[0], want)
+	}
+}
+
+// TestGitArgumentsHoldTheSettingsOfTheRule holds the settings of the list of arguments of git: the ones of git itself before
+// the subcommand, the one of log after it.
+func TestGitArgumentsHoldTheSettingsOfTheRule(t *testing.T) {
+	got := gitArguments("repository/.git")
+	log := slices.Index(got, "log")
+	if log < 0 {
+		t.Fatalf("no log in %q", got)
+	}
+	before, after := got[:log], got[log:]
+	for _, option := range []string{"--no-pager", "--no-replace-objects", "--git-dir=repository/.git"} {
+		if !slices.Contains(before, option) {
+			t.Errorf("%s is not before log in %q", option, got)
+		}
+	}
+	for _, setting := range []string{"protocol.allow=never", "core.fsmonitor=false", "log.showSignature=false"} {
+		if i := slices.Index(before, setting); i < 1 || before[i-1] != "-c" {
+			t.Errorf("-c %s is not before log in %q", setting, got)
+		}
+	}
+	if !slices.Contains(after, "--no-show-signature") {
+		t.Errorf("--no-show-signature is not after log in %q", got)
+	}
+}
+
+// TestGitEnvironmentPassesNothingElseOfTheParent holds the whole environment of git: of the parent only PATH.
+func TestGitEnvironmentPassesNothingElseOfTheParent(t *testing.T) {
+	for _, name := range []string{"GIT_DIR", "GIT_OBJECT_DIRECTORY", "GIT_CONFIG_COUNT", "HOME"} {
+		t.Setenv(name, "of-the-parent")
+	}
+	want := []string{"PATH=" + os.Getenv("PATH"), "LC_ALL=C", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
+		"GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1"}
+	if got := gitEnvironment(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("%q, want %q", got, want)
+	}
+}
+
+// faultOfStandIn holds that the run for a stand-in time ends with a fault and not a refusal, and that nothing is taken from
+// the history.
+func faultOfStandIn(t *testing.T, dir, want string) {
+	t.Helper()
+	got := unrecorded("IMP-2", "IMP-3")
+	err := standIns(dir, got)
+	var refusal *Refusal
+	if err == nil || errors.As(err, &refusal) || err.Error() != want {
+		t.Errorf("%v, want the fault %q", err, want)
+	}
+	if !reflect.DeepEqual(got, unrecorded("IMP-2", "IMP-3")) {
+		t.Errorf("a part of the output was used: %+v", got)
+	}
+}
+
+// TestGitThatDoesNotEndInTimeIsAFault holds the time limit, with a git on PATH that only sleeps.
+func TestGitThatDoesNotEndInTimeIsAFault(t *testing.T) {
+	dir := t.TempDir()
+	factoryHistory(t, dir)
+	tools := t.TempDir()
+	if err := os.WriteFile(filepath.Join(tools, "git"), []byte("#!/bin/sh\nexec sleep 30\n"), 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", tools+string(os.PathListSeparator)+os.Getenv("PATH"))
+	limit := gitTimeLimit
+	t.Cleanup(func() { gitTimeLimit = limit })
+	gitTimeLimit = 100 * time.Millisecond
+	faultOfStandIn(t, dir, "git did not finish within 100ms")
+}
+
+// TestGitOutputOverTheCapIsAFaultAndIsNotUsed holds the cap on the output, with the made-up history.
+func TestGitOutputOverTheCapIsAFaultAndIsNotUsed(t *testing.T) {
+	dir := t.TempDir()
+	factoryHistory(t, dir)
+	limit := gitOutputCap
+	t.Cleanup(func() { gitOutputCap = limit })
+	gitOutputCap = 8
+	faultOfStandIn(t, dir, "the output of git is over 8 bytes")
 }
