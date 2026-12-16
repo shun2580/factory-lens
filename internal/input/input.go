@@ -33,6 +33,8 @@ type Loaded struct {
 	MeasurementVersion, LedgerVersion, EscalationsVersion, ImprovementsVersion string
 	CountingRulesVersion                                                       string
 	Tasks                                                                      []Task // in the order of the measurement
+	Ledger                                                                     []LedgerEntry
+	Escalations                                                                []Escalation
 }
 
 // Refusal says which input is refused, where in it and why. Its text is the one line that the command prints.
@@ -123,6 +125,15 @@ func Load(paths Paths) (*Loaded, error) {
 
 	if err := l.references(entries, index, records); err != nil {
 		return nil, err
+	}
+	if err := (checker{file: paths.Escalations}).recordIDs(index, loaded.Escalations); err != nil {
+		return nil, err
+	}
+	if err := l.oneStage(entries, records); err != nil {
+		return nil, err
+	}
+	for _, entry := range entries {
+		loaded.Ledger = append(loaded.Ledger, LedgerEntry{Task: entry.task, EventID: entry.event, CauseStage: entry.stage})
 	}
 	info, err := os.Stat(paths.FactoryHistory)
 	switch {

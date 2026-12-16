@@ -1,0 +1,33 @@
+# A manual classification ledger of made-up records: every event that needs a cause stage has one.
+schema_version: "1"
+entries:
+  - task: example/alpha#1
+    event_id: a1-review-1
+    cause_stage: task_description
+  - task: example/alpha#1
+    event_id: a1-instruction
+    cause_stage: task_description
+  - task: example/alpha#1
+    event_id: a1-test-1
+    cause_stage: agent_implementation
+  - task: example/alpha#1
+    event_id: esc-1
+    cause_stage: task_description
+  - task: example/alpha#2
+    event_id: a2-review-1
+    cause_stage: task_description
+  - task: example/alpha#2
+    event_id: a2-review-2
+    cause_stage: agent_implementation
+  - task: example/alpha#2
+    event_id: a2-lint-1
+    cause_stage: agent_implementation
+  - task: example/alpha#2
+    event_id: esc-1
+    cause_stage: task_description
+  - task: example/alpha#3
+    event_id: esc-2
+    cause_stage: ci
+  - task: example/beta#2
+    event_id: b2-push
+    cause_stage: ai_review

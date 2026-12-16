@@ -12,8 +12,8 @@ type Value struct {
 // Known says that the item is there and gives a value.
 func (v Value) Known() bool { return v.Present && !v.Unknown }
 
-// Task is what the report reads of a task of the measurement: its name, its address, its state, its times and the number
-// of its pull requests. The events of a task are read by the contracts that count them.
+// Task is what the report reads of a task of the measurement: its name, its address, its state, its times, the number of
+// its pull requests and its events.
 type Task struct {
 	Repository   string
 	IssueNumber  int64
@@ -23,6 +23,51 @@ type Task struct {
 	MergedAt     Value
 	ClosedAt     Value
 	PullRequests int // every pull request of the task, whatever its state
+
+	Interventions []Intervention // on GitHub first, then off GitHub, each in the order of the measurement
+	Reviews       []Review
+	CIRuns        []CIRun
+}
+
+// Intervention is one human intervention, on GitHub or off it.
+type Intervention struct {
+	EventID   string
+	Kind      Value
+	Time      Value
+	OffGitHub bool
+}
+
+// Review is one round of the AI review.
+type Review struct {
+	EventID string
+	Verdict Value // pass, rejection or cannot_decide
+	Time    Value
+}
+
+// CIRun is one run of a required check.
+type CIRun struct {
+	EventID string
+	Check   Value
+	Commit  Value
+	Role    Value // ci, ai_review or ci_verification
+	Result  Value // success or failure
+	Time    Value
+}
+
+// LedgerEntry is one line of the manual classification ledger: the cause stage of one event of one task.
+type LedgerEntry struct {
+	Task       string // repository#issue_number
+	EventID    string // an event id of the measurement, or an escalation record id
+	CauseStage string
+}
+
+// Escalation is one escalation record. Tasks is nil for a record from before the field existed, and Stage is not present for
+// a record without the stage field.
+type Escalation struct {
+	ID    string
+	Time  Value
+	Stage Value
+	Tasks []string
 }
 
 // readValue reads an item that the checks have passed. A time is turned into UTC.

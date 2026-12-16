@@ -1,0 +1,15 @@
+# Made-up escalation records. esc-3 names only a task that is left out of the report.
+schema_version: "1"
+records:
+  - record_id: esc-1
+    tasks: [example/alpha#1, example/alpha#2]
+    stage: agent_implementation
+    time: 2026-01-02T07:00:00Z
+  - record_id: esc-2
+    tasks: [example/alpha#3]
+    stage: other
+    time: 2026-01-02T07:30:00Z
+  - record_id: esc-3
+    tasks: [example/gamma#1]
+    stage: ci
+    time: 2026-01-02T08:00:00Z

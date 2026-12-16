@@ -5,9 +5,11 @@ next, from measured values and a manual classification. The specification (in Ja
 
 Status: the command reads the four input files, checks them, and writes the report as JSON and as Markdown. It leaves out
 the tasks that the specification leaves out (several pull requests, outside the period, spanning its start), lists the
-values of the tasks that the records do not give, and gives the lead times. The other tables are written as "not shown",
-with the reason `no_data`: nothing else is counted yet, and a 0 in the counts above them means "not counted". The shape of
-the JSON is [schema/report.schema.json](schema/report.schema.json).
+values that the records do not give, gives the lead times, and classifies the events with the manual ledger: the tables of
+the stages, of cause against detected stage, of the reviews that could not decide, of the kinds of the interventions and
+of the passes on a rerun. The share of fixes after a merge and the before and after comparisons are written as "not shown",
+with the reason `no_data`: they are not counted yet. The shape of the JSON is
+[schema/report.schema.json](schema/report.schema.json).
 
 ```
 go run ./cmd/factory-lens \

@@ -2,6 +2,7 @@ package input
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/shun2580/factory-lens/internal/timeutil"
@@ -129,14 +130,37 @@ func (c checker) task(task map[string]any, where string, index taskIndex) (Task,
 	}
 	read.PullRequests = len(pulls)
 
+	intervention := func(offGitHub bool) func(map[string]any, string) error {
+		return func(e map[string]any, w string) error {
+			if err := c.event(e, w, events, "kind"); err != nil {
+				return err
+			}
+			read.Interventions = append(read.Interventions, Intervention{
+				EventID: e["event_id"].(string), Kind: readValue(e, "kind"), Time: readValue(e, "time"), OffGitHub: offGitHub})
+			return nil
+		}
+	}
 	kinds := []struct {
 		name  string
 		check func(map[string]any, string) error
 	}{
-		{"human_interventions", func(e map[string]any, w string) error { return c.event(e, w, events, "kind") }},
-		{"off_github_interventions", func(e map[string]any, w string) error { return c.event(e, w, events, "kind") }},
-		{"ai_reviews", func(e map[string]any, w string) error { return c.event(e, w, events, "verdict") }},
-		{"ci_runs", func(e map[string]any, w string) error { return c.event(e, w, events, "ci") }},
+		{"human_interventions", intervention(false)},
+		{"off_github_interventions", intervention(true)},
+		{"ai_reviews", func(e map[string]any, w string) error {
+			if err := c.event(e, w, events, "verdict"); err != nil {
+				return err
+			}
+			read.Reviews = append(read.Reviews, Review{EventID: e["event_id"].(string), Verdict: readValue(e, "verdict"), Time: readValue(e, "time")})
+			return nil
+		}},
+		{"ci_runs", func(e map[string]any, w string) error {
+			if err := c.event(e, w, events, "ci"); err != nil {
+				return err
+			}
+			read.CIRuns = append(read.CIRuns, CIRun{EventID: e["event_id"].(string), Check: readValue(e, "check"), Commit: readValue(e, "commit"),
+				Role: readValue(e, "role"), Result: readValue(e, "result"), Time: readValue(e, "time")})
+			return nil
+		}},
 	}
 	for _, kind := range kinds {
 		items, err := c.list(task, where, kind.name)
@@ -239,7 +263,7 @@ func (c checker) event(event map[string]any, where string, ids map[string]bool, 
 
 // ledgerEntry is one line of the manual classification ledger.
 type ledgerEntry struct {
-	where, task, event string
+	where, task, event, stage string
 }
 
 var causeStages = []string{"task_description", "ai_review", "ci", "agent_implementation"}
@@ -270,7 +294,8 @@ func (c checker) ledger(document any, loaded *Loaded) ([]ledgerEntry, error) {
 		if err != nil {
 			return err
 		}
-		if _, err := c.enum(entry, where, "cause_stage", false, causeStages...); err != nil {
+		stage, err := c.enum(entry, where, "cause_stage", false, causeStages...)
+		if err != nil {
 			return err
 		}
 		if note, present := entry["note"]; present {
@@ -278,7 +303,7 @@ func (c checker) ledger(document any, loaded *Loaded) ([]ledgerEntry, error) {
 				return c.refuse(join(where, "note"), "must be a text")
 			}
 		}
-		entries = append(entries, ledgerEntry{where: where, task: task, event: event})
+		entries = append(entries, ledgerEntry{where: where, task: task, event: event, stage: stage})
 		return nil
 	})
 	return entries, err
@@ -320,6 +345,8 @@ func (c checker) escalations(document any, loaded *Loaded) (escalationTasks, err
 			}
 		}
 		records[id] = nil
+		read := Escalation{ID: id, Time: readValue(record, "time"), Stage: readValue(record, "stage")}
+		defer func() { loaded.Escalations = append(loaded.Escalations, read) }()
 		if value, present := record["tasks"]; present {
 			tasks, ok := value.([]any)
 			if !ok || len(tasks) == 0 {
@@ -331,6 +358,7 @@ func (c checker) escalations(document any, loaded *Loaded) (escalationTasks, err
 					return err
 				}
 				records[id] = append(records[id], text)
+				read.Tasks = append(read.Tasks, text)
 			}
 		}
 		return nil
@@ -402,4 +430,52 @@ func (c checker) references(entries []ledgerEntry, index taskIndex, records esca
 		}
 	}
 	return nil
+}
+
+// recordIDs refuses an escalation record whose id is also the id of an event: the ledger names both by their id, so it could
+// not tell them apart. A record that names tasks is held to the events of those tasks, and one that names none to the events
+// of every task.
+func (c checker) recordIDs(index taskIndex, records []Escalation) error {
+	for i, record := range records {
+		tasks := record.Tasks
+		if tasks == nil {
+			tasks = sortedIndex(index)
+		}
+		for _, task := range tasks {
+			if index[task][record.ID] {
+				return c.refuse(join(at("records", i), "record_id"), "the record id %s is also the id of an event of %s", record.ID, task)
+			}
+		}
+	}
+	return nil
+}
+
+// oneStage refuses a ledger that gives one event two cause stages: an event of a task, or an escalation record that names no
+// task, whatever task the entries name. An entry that is written twice with the same stage is read.
+func (c checker) oneStage(entries []ledgerEntry, records escalationTasks) error {
+	stages := map[string]ledgerEntry{}
+	for _, entry := range entries {
+		key := entry.task + " " + entry.event
+		if tasks, isRecord := records[entry.event]; isRecord && tasks == nil {
+			key = entry.event
+		}
+		first, seen := stages[key]
+		if !seen {
+			stages[key] = entry
+			continue
+		}
+		if first.stage != entry.stage {
+			return c.refuse(join(entry.where, "cause_stage"), "the event %s already has the cause stage %s at %s", entry.event, first.stage, first.where)
+		}
+	}
+	return nil
+}
+
+func sortedIndex(index taskIndex) []string {
+	tasks := make([]string, 0, len(index))
+	for task := range index {
+		tasks = append(tasks, task)
+	}
+	slices.Sort(tasks)
+	return tasks
 }

@@ -1,9 +1,10 @@
 // Package report builds the JSON report of factory-lens and makes the Markdown report from it.
 //
 // The shape of the JSON is schema/report.schema.json. The conditions of the run are written in full. Of what is counted, this
-// version reads the tasks: it leaves out the tasks that the specification leaves out, lists the values of the tasks that
-// the records do not give, and gives the lead times. Everything else is left to later changes and is written as "not shown"
-// with the reason no_data, or as an empty list.
+// version reads the tasks and their events: it leaves out the tasks that the specification leaves out, lists the values that
+// the records do not give, gives the lead times, classifies the events with the manual ledger and gives the tables of the
+// stages, the kinds and the passes on a rerun. The share of fixes after a merge and the before and after comparisons are
+// left to later changes and are written as "not shown" with the reason no_data.
 package report
 
 import (
@@ -23,6 +24,8 @@ type Conditions struct {
 	FactoryHistoryPath                    string
 	CountingRulesVersion                  string
 	Tasks                                 []input.Task // as the measurement gives them
+	Ledger                                []input.LedgerEntry
+	Escalations                           []input.Escalation
 	UnclassifiedRatioThreshold            float64
 	MinTasksPerSide                       int
 	PeriodStart, ObservedAsOf             string // RFC 3339 in UTC, written with Z
@@ -41,7 +44,7 @@ type document struct {
 	Missing        []missingEntry `json:"missing"`
 	Tables         tables         `json:"tables"`
 	Comparisons    tableNotShown  `json:"comparisons"`
-	Events         []any          `json:"events"`
+	Events         []event        `json:"events"`
 	Tasks          []taskEntry    `json:"tasks"`
 }
 
@@ -90,24 +93,23 @@ type tableNotShown struct {
 }
 
 type classification struct {
-	NeedingClassification int      `json:"needing_classification"`
-	Unclassified          int      `json:"unclassified"`
-	UnclassifiedRatio     notShown `json:"unclassified_ratio"`
-	OverThreshold         bool     `json:"over_threshold"`
+	NeedingClassification int  `json:"needing_classification"`
+	Unclassified          int  `json:"unclassified"`
+	UnclassifiedRatio     any  `json:"unclassified_ratio"`
+	OverThreshold         bool `json:"over_threshold"`
 }
 
 type tables struct {
-	Stages             tableNotShown `json:"stages"`
-	CauseByDetected    tableNotShown `json:"cause_by_detected"`
-	ReviewCannotDecide tableNotShown `json:"review_cannot_decide"`
-	InterventionKinds  tableNotShown `json:"intervention_kinds"`
+	Stages             any           `json:"stages"`
+	CauseByDetected    any           `json:"cause_by_detected"`
+	ReviewCannotDecide any           `json:"review_cannot_decide"`
+	InterventionKinds  any           `json:"intervention_kinds"`
 	LeadTime           any           `json:"lead_time"`
-	CIRerunPasses      tableNotShown `json:"ci_rerun_passes"`
+	CIRerunPasses      any           `json:"ci_rerun_passes"`
 	PostMergeFixes     tableNotShown `json:"post_merge_fixes"`
 }
 
-// NoData is the reason that the frame gives for every table. Nothing is counted yet, so no table has data to show;
-// the same word is the reason of a table that is built from inputs that hold nothing for it.
+// NoData is the reason of a table that has nothing to be made of, and of the tables that are not counted yet.
 const NoData = "no_data"
 
 func (a analysis) notShown(table string) tableNotShown {
@@ -122,6 +124,7 @@ func Frame(c Conditions) ([]byte, error) {
 		return nil, err
 	}
 	a := analyze(c.Tasks, start)
+	a.countEvents(c.Ledger, c.Escalations, start)
 	// A list that has nothing in it is written as [], never as null.
 	if a.exclusions == nil {
 		a.exclusions = []exclusion{}
@@ -132,6 +135,10 @@ func Frame(c Conditions) ([]byte, error) {
 	if a.tasks == nil {
 		a.tasks = []taskEntry{}
 	}
+	if a.events == nil {
+		a.events = []event{}
+	}
+	over := a.overThreshold(c.UnclassifiedRatioThreshold)
 	a.leadTime.Status, a.leadTime.Gaps = "shown", a.gapsOf("lead_time")
 	if a.leadTime.Tasks == nil {
 		a.leadTime.Tasks = []leadTimeTask{}
@@ -158,16 +165,16 @@ func Frame(c Conditions) ([]byte, error) {
 			Period:               period{Start: c.PeriodStart},
 			ObservedAsOf:         c.ObservedAsOf,
 		},
-		Classification: classification{UnclassifiedRatio: notShown{Status: "not_shown", Reason: NoData}},
+		Classification: a.classification(c.UnclassifiedRatioThreshold),
 		Exclusions:     a.exclusions,
 		Missing:        a.missing,
 		Tables: tables{
-			Stages: a.notShown("stages"), CauseByDetected: a.notShown("cause_by_detected"), ReviewCannotDecide: a.notShown("review_cannot_decide"),
-			InterventionKinds: a.notShown("intervention_kinds"), LeadTime: leadTimeTable, CIRerunPasses: a.notShown("ci_rerun_passes"),
+			Stages: a.stagesTable(over), CauseByDetected: a.crossTable(), ReviewCannotDecide: a.cannotDecideTable(over),
+			InterventionKinds: a.kindsTable(), LeadTime: leadTimeTable, CIRerunPasses: a.rerunTable(),
 			PostMergeFixes: a.notShown("post_merge_fixes"),
 		},
 		Comparisons: a.notShown("comparisons"),
-		Events:      []any{},
+		Events:      a.events,
 		Tasks:       a.tasks,
 	}
 	d.Run.Inputs.FactoryHistory.Path = c.FactoryHistoryPath
