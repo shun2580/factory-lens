@@ -3,6 +3,7 @@ package input
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -13,10 +14,14 @@ const fixtures = "../../testdata/inputs"
 
 var files = []string{"measurement.json", "ledger.yaml", "escalations.yaml", "improvements.yaml"}
 
-// copyInputs copies the made-up inputs into a directory of the test, where a test may break them.
+// copyInputs copies the made-up inputs into a directory of the test, where a test may break them. The directory is also a
+// git repository with no commit, the factory history: one of the made-up improvements has no recorded time.
 func copyInputs(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
+	if out, err := exec.Command("git", "init", "-q", dir).CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v: %s", err, out)
+	}
 	for _, name := range files {
 		data, err := os.ReadFile(filepath.Join(fixtures, name))
 		if err != nil {
@@ -73,6 +78,11 @@ func TestMadeUpInputsAreRead(t *testing.T) {
 	want := Loaded{
 		MeasurementVersion: "1", LedgerVersion: "1", EscalationsVersion: "1", ImprovementsVersion: "1",
 		CountingRulesVersion: "example-rules-1",
+		// The history has no commit, so nothing stands in for the time that the second record does not give.
+		Improvements: []Improvement{
+			{ID: "IMP-1", TargetStage: "task_description", Time: "2026-01-03T00:00:00Z", Source: SourceRecorded},
+			{ID: "IMP-2", TargetStage: "ci", Source: SourceNone},
+		},
 	}
 	tasks := loaded.Tasks
 	loaded.Tasks, loaded.Ledger, loaded.Escalations = nil, nil, nil

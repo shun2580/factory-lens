@@ -17,11 +17,18 @@ import (
 // runOn runs the command on made-up inputs of one directory with one ledger and returns the JSON report and the Markdown.
 func runOn(t *testing.T, inputs, ledger string) (document map[string]any, markdown string) {
 	t.Helper()
+	// These made-up records need no stand-in time, so the history is not read.
+	return runWith(t, inputs, ledger, t.TempDir())
+}
+
+// runWith is runOn with the directory of the factory history.
+func runWith(t *testing.T, inputs, ledger, history string) (document map[string]any, markdown string) {
+	t.Helper()
 	dir := t.TempDir()
 	in := filepath.Join("../../testdata", inputs)
 	options := []string{"-measurement", filepath.Join(in, "measurement.json"), "-ledger", filepath.Join(in, ledger),
 		"-escalations", filepath.Join(in, "escalations.yaml"), "-improvements", filepath.Join(in, "improvements.yaml"),
-		"-factory-history", dir, "-period-start", "2026-01-01T09:00:00+09:00", "-observed-as-of", "2026-03-31T00:00:00Z",
+		"-factory-history", history, "-period-start", "2026-01-01T09:00:00+09:00", "-observed-as-of", "2026-03-31T00:00:00Z",
 		"-json", filepath.Join(dir, "report.json"), "-markdown", filepath.Join(dir, "report.md")}
 	var out, errOut bytes.Buffer
 	if status := run(options, &out, &errOut); status != 0 {

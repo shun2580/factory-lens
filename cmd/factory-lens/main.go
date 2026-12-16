@@ -3,9 +3,9 @@
 //
 // This version reads the four input files and checks them, and writes the report: the conditions of the run, the tasks that
 // are left out of the report (several pull requests, outside the period, spanning its start), the values that the records do
-// not give, the lead times, the events with their cause stage from the manual ledger, and the tables of the stages, the kinds
-// of the interventions and the passes on a rerun. The share of fixes after a merge and the before and after comparisons are
-// "not shown" with the reason no_data: they are not counted yet.
+// not give, the lead times, the events with their cause stage from the manual ledger, the tables of the stages, the kinds of
+// the interventions and the passes on a rerun, the share of fixes after a merge, and the tasks before and after each
+// improvement. The git history of the factory is read, with the git command, for an improvement that has no recorded time.
 //
 // Exit status:
 //
@@ -129,6 +129,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		Tasks:                      loaded.Tasks,
 		Ledger:                     loaded.Ledger,
 		Escalations:                loaded.Escalations,
+		Improvements:               loaded.Improvements,
 		UnclassifiedRatioThreshold: o.unclassifiedThreshold, MinTasksPerSide: o.minTasksPerSide,
 		PeriodStart: periodStart, ObservedAsOf: observedAsOf,
 	})

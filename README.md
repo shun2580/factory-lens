@@ -7,14 +7,18 @@ Status: the command reads the four input files, checks them, and writes the repo
 the tasks that the specification leaves out (several pull requests, outside the period, spanning its start), lists the
 values that the records do not give, gives the lead times, and classifies the events with the manual ledger: the tables of
 the stages, of cause against detected stage, of the reviews that could not decide, of the kinds of the interventions and
-of the passes on a rerun. It gives the share of fixes after a merge for each merge method and category. The before and
-after comparisons are written as "not shown", with the reason `no_data`: they are not counted yet. The shape of the JSON is
-[schema/report.schema.json](schema/report.schema.json).
+of the passes on a rerun. It gives the share of fixes after a merge for each merge method and category, and, for each
+improvement record, the tasks before and after the time that the improvement took effect, with the counts of its target
+stage. The shape of the JSON is [schema/report.schema.json](schema/report.schema.json).
+
+An improvement record with no time, or with a time that has no basis, is given the commit time of the last commit of the
+factory history that has the trailer `Improvement: <id>`, and the report marks it as a substitute. The command reads that
+history with `git`, so `git` has to be installed when a record needs it.
 
 ```
 go run ./cmd/factory-lens \
   -measurement measurement.json -ledger ledger.yaml -escalations escalations.yaml -improvements improvements.yaml \
-  -factory-history <directory of the git history of the factory> \
+  -factory-history <git repository of the factory> \
   -period-start 2026-01-01T09:00:00+09:00 -observed-as-of 2026-03-31T00:00:00Z \
   -json report.json -markdown report.md
 ```

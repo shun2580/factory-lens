@@ -159,6 +159,26 @@
 | 発覚として: CI の失敗 | 0 件・0 | 0 件・0 |
 | 発覚として: エスカレーション | 0 件・0 | 0 件・0 |
 
+**前の側のタスク**
+
+- [example/alpha#1](https://github.com/example/alpha/issues/1)
+- [example/alpha#2](https://github.com/example/alpha/issues/2)
+- [example/alpha#3](https://github.com/example/alpha/issues/3)
+- [example/alpha#4](https://github.com/example/alpha/issues/4)
+- [example/alpha#5](https://github.com/example/alpha/issues/5)
+
+**後の側のタスク**
+
+- [example/alpha#6](https://github.com/example/alpha/issues/6)
+- [example/alpha#7](https://github.com/example/alpha/issues/7)
+- [example/alpha#8](https://github.com/example/alpha/issues/8)
+- [example/alpha#9](https://github.com/example/alpha/issues/9)
+- [example/alpha#10](https://github.com/example/alpha/issues/10)
+
+**またぎのタスク**
+
+なし
+
 ### 期間が重なる改善(効果を切り分けられない)
 
 なし

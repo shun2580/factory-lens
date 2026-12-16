@@ -3,8 +3,8 @@
 // The shape of the JSON is schema/report.schema.json. The conditions of the run are written in full. Of what is counted, this
 // version reads the tasks and their events: it leaves out the tasks that the specification leaves out, lists the values that
 // the records do not give, gives the lead times, classifies the events with the manual ledger, gives the tables of the
-// stages, the kinds and the passes on a rerun, and gives the share of fixes after a merge. The before and after
-// comparisons are left to a later change and are written as "not shown" with the reason no_data.
+// stages, the kinds and the passes on a rerun, gives the share of fixes after a merge, and puts the tasks before and after
+// each improvement side by side.
 package report
 
 import (
@@ -26,6 +26,7 @@ type Conditions struct {
 	Tasks                                 []input.Task // as the measurement gives them
 	Ledger                                []input.LedgerEntry
 	Escalations                           []input.Escalation
+	Improvements                          []input.Improvement
 	UnclassifiedRatioThreshold            float64
 	MinTasksPerSide                       int
 	PeriodStart, ObservedAsOf             string // RFC 3339 in UTC, written with Z
@@ -43,7 +44,7 @@ type document struct {
 	Exclusions     []exclusion    `json:"exclusions"`
 	Missing        []missingEntry `json:"missing"`
 	Tables         tables         `json:"tables"`
-	Comparisons    tableNotShown  `json:"comparisons"`
+	Comparisons    any            `json:"comparisons"`
 	Events         []event        `json:"events"`
 	Tasks          []taskEntry    `json:"tasks"`
 }
@@ -109,7 +110,7 @@ type tables struct {
 	PostMergeFixes     any `json:"post_merge_fixes"`
 }
 
-// NoData is the reason of a table that has nothing to be made of, and of the tables that are not counted yet.
+// NoData is the reason of a table that has nothing to be made of.
 const NoData = "no_data"
 
 func (a analysis) notShown(table string) tableNotShown {
@@ -130,6 +131,7 @@ func Frame(c Conditions) ([]byte, error) {
 	}
 	a.countEvents(c.Ledger, c.Escalations, start)
 	a.countMerges(observed)
+	a.countImprovements(c.Improvements)
 	// A list that has nothing in it is written as [], never as null.
 	if a.exclusions == nil {
 		a.exclusions = []exclusion{}
@@ -178,7 +180,7 @@ func Frame(c Conditions) ([]byte, error) {
 			InterventionKinds: a.kindsTable(), LeadTime: leadTimeTable, CIRerunPasses: a.rerunTable(),
 			PostMergeFixes: a.postMergeTable(c.MinTasksPerSide),
 		},
-		Comparisons: a.notShown("comparisons"),
+		Comparisons: a.comparisons(c.Improvements, c.MinTasksPerSide, over),
 		Events:      a.events,
 		Tasks:       a.tasks,
 	}

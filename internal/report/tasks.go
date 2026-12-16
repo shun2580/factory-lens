@@ -84,7 +84,7 @@ var readsOf = map[string][]string{
 	"lead_time":            {"task.created_at", "task.merged_at"},
 	"ci_rerun_passes":      {"ci_mixed.time"},
 	"post_merge_fixes":     {"task.merged_at", "fix.started_at"},
-	"comparisons":          {"task.created_at", "task.merged_at", "escalation.detected_stage", "escalation.task"},
+	"comparisons":          {"task.created_at", "task.merged_at", "escalation.detected_stage", "escalation.task", "improvement.effective_at"},
 }
 
 // classified names the tables whose gaps count the events that have no cause stage.

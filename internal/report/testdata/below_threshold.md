@@ -136,6 +136,10 @@
 
 - [example/alpha#4](https://github.com/example/alpha/issues/4)
 
+**またぎのタスク**
+
+- [example/alpha#3](https://github.com/example/alpha/issues/3)
+
 ### 改善 `IMP-2`
 
 - 対象工程: CI
@@ -153,6 +157,10 @@
 **後の側のタスク**
 
 - [example/alpha#4](https://github.com/example/alpha/issues/4)
+
+**またぎのタスク**
+
+- [example/alpha#3](https://github.com/example/alpha/issues/3)
 
 ### 期間が重なる改善(効果を切り分けられない)
 

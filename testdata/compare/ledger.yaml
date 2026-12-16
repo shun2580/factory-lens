@@ -1,0 +1,36 @@
+# Made-up ledger: every event that needs a cause stage has one.
+schema_version: "1"
+entries:
+  - task: example/alpha#1
+    event_id: a1-review
+    cause_stage: task_description
+  - task: example/alpha#1
+    event_id: a1-test
+    cause_stage: task_description
+  - task: example/alpha#2
+    event_id: esc-1
+    cause_stage: task_description
+  - task: example/alpha#3
+    event_id: a3-instruction
+    cause_stage: task_description
+  - task: example/alpha#4
+    event_id: a4-review
+    cause_stage: agent_implementation
+  - task: example/alpha#6
+    event_id: a6-review
+    cause_stage: task_description
+  - task: example/alpha#9
+    event_id: a9-review
+    cause_stage: task_description
+  - task: example/alpha#9
+    event_id: esc-1
+    cause_stage: ai_review
+  - task: example/alpha#10
+    event_id: esc-2
+    cause_stage: ai_review
+  - task: example/alpha#12
+    event_id: a12-review
+    cause_stage: task_description
+  - task: example/alpha#16
+    event_id: a16-review
+    cause_stage: agent_implementation

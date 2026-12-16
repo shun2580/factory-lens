@@ -1,0 +1,20 @@
+# Made-up improvement records. IMP-1 has a time and its basis; IMP-2 has neither; IMP-3 has a time with no basis; IMP-4
+# has neither, and no commit of the history has its trailer. history.stream is the history.
+schema_version: "1"
+improvements:
+  - id: IMP-3
+    target_stage: agent_implementation
+    effective_at: 2026-02-21T00:00:00Z
+    basis: ""
+  - id: IMP-1
+    target_stage: task_description
+    effective_at: 2026-02-01T09:00:00+09:00
+    basis: https://github.com/example/factory/pull/1
+  - id: IMP-4
+    target_stage: ai_review
+    effective_at: ""
+    basis: ""
+  - id: IMP-2
+    target_stage: ci
+    effective_at: ""
+    basis: ""

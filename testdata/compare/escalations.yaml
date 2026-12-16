@@ -1,0 +1,11 @@
+# Made-up escalation records.
+schema_version: "1"
+records:
+  - record_id: esc-1
+    tasks: [example/alpha#2, example/alpha#9]
+    stage: agent_implementation
+    time: 2026-01-06T00:00:00Z
+  - record_id: esc-2
+    tasks: [example/alpha#10]
+    stage: task_description
+    time: 2026-02-07T00:00:00Z

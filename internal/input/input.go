@@ -25,7 +25,7 @@ const SupportedVersion = "1"
 // Paths are the files named on the command line.
 type Paths struct {
 	Measurement, Ledger, Escalations, Improvements string
-	FactoryHistory                                 string // a directory; the report records it and a later change reads it
+	FactoryHistory                                 string // a git repository; it is read for the stand-in times of improvements
 }
 
 // Loaded is what the report records of the inputs: the versions that the files declared.
@@ -35,6 +35,7 @@ type Loaded struct {
 	Tasks                                                                      []Task // in the order of the measurement
 	Ledger                                                                     []LedgerEntry
 	Escalations                                                                []Escalation
+	Improvements                                                               []Improvement // in the order of the records
 }
 
 // Refusal says which input is refused, where in it and why. Its text is the one line that the command prints.
@@ -143,6 +144,9 @@ func Load(paths Paths) (*Loaded, error) {
 		return nil, &Refusal{File: paths.FactoryHistory, Reason: "the directory cannot be read"}
 	case !info.IsDir():
 		return nil, &Refusal{File: paths.FactoryHistory, Reason: "is not a directory"}
+	}
+	if err := standIns(paths.FactoryHistory, loaded.Improvements); err != nil {
+		return nil, err
 	}
 	return loaded, nil
 }
