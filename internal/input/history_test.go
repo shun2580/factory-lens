@@ -74,7 +74,8 @@ func TestRecordedTimeNeedsABasis(t *testing.T) {
 }
 
 // TestHistoryThatCannotBeReadIsRefused holds that a directory that is not itself a repository stops the run when a stand-in
-// time is needed, also when a repository contains it, and that it is not read when no time is needed.
+// time is needed, also when a repository contains it, or whose HEAD names an object that git cannot read, and that it is not
+// read when no time is needed.
 func TestHistoryThatCannotBeReadIsRefused(t *testing.T) {
 	outer := t.TempDir()
 	factoryHistory(t, outer)
@@ -86,7 +87,13 @@ func TestHistoryThatCannotBeReadIsRefused(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(broken, ".git"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for dir, want := range map[string]string{inner: "is not a git repository", broken: "the git history cannot be read"} {
+	missing := t.TempDir()
+	factoryHistory(t, missing)
+	if err := os.WriteFile(filepath.Join(missing, ".git", "HEAD"), []byte(strings.Repeat("1", 40)+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for dir, want := range map[string]string{inner: "is not a git repository", broken: "the git history cannot be read",
+		missing: "the git history cannot be read"} {
 		err := standIns(dir, unrecorded("IMP-2"))
 		if err == nil || !strings.HasSuffix(err.Error(), ": "+want) {
 			t.Errorf("%s: %v, want %q", dir, err, want)
@@ -94,6 +101,21 @@ func TestHistoryThatCannotBeReadIsRefused(t *testing.T) {
 		if err := standIns(dir, []Improvement{{ID: "IMP-1", Time: "2026-01-01T00:00:00Z", Source: SourceRecorded}}); err != nil {
 			t.Errorf("%s: a run that needs no stand-in: %v", dir, err)
 		}
+	}
+}
+
+// TestHistoryWithNoCommitGivesNoStandIn holds that a repository with no commit is read: it gives no stand-in time.
+func TestHistoryWithNoCommitGivesNoStandIn(t *testing.T) {
+	dir := t.TempDir()
+	if out, err := exec.Command("git", "init", "-q", "-b", "main", dir).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	got := unrecorded("IMP-2")
+	if err := standIns(dir, got); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, unrecorded("IMP-2")) {
+		t.Fatalf("%+v, want no stand-in time", got)
 	}
 }
 
@@ -112,27 +134,40 @@ func TestStandInTimeIsNotMovedByTheEnvironmentOfTheParent(t *testing.T) {
 	}
 }
 
-// TestGitArgumentsHoldTheSettingsOfTheRule holds the settings of the list of arguments of git: the ones of git itself before
-// the subcommand, the one of log after it.
+// TestGitArgumentsHoldTheSettingsOfTheRule holds the settings of the two lists of arguments of git: the ones of git itself
+// before the subcommand, the ones of each subcommand after it.
 func TestGitArgumentsHoldTheSettingsOfTheRule(t *testing.T) {
-	got := gitArguments("repository/.git")
-	log := slices.Index(got, "log")
-	if log < 0 {
-		t.Fatalf("no log in %q", got)
-	}
-	before, after := got[:log], got[log:]
-	for _, option := range []string{"--no-pager", "--no-replace-objects", "--git-dir=repository/.git"} {
-		if !slices.Contains(before, option) {
-			t.Errorf("%s is not before log in %q", option, got)
+	for _, list := range []struct {
+		subcommand string
+		got        []string
+		own        []string
+	}{
+		{"rev-parse", gitHeadArguments("repository/.git"), []string{"--verify", "--quiet", "HEAD"}},
+		{"log", gitArguments("repository/.git"), []string{"--no-show-signature"}},
+	} {
+		at := slices.Index(list.got, list.subcommand)
+		if at < 0 {
+			t.Fatalf("no %s in %q", list.subcommand, list.got)
 		}
-	}
-	for _, setting := range []string{"protocol.allow=never", "core.fsmonitor=false", "log.showSignature=false"} {
-		if i := slices.Index(before, setting); i < 1 || before[i-1] != "-c" {
-			t.Errorf("-c %s is not before log in %q", setting, got)
+		before, after := list.got[:at], list.got[at:]
+		for _, option := range []string{"--no-pager", "--no-replace-objects", "--git-dir=repository/.git"} {
+			if !slices.Contains(before, option) {
+				t.Errorf("%s is not before %s in %q", option, list.subcommand, list.got)
+			}
 		}
-	}
-	if !slices.Contains(after, "--no-show-signature") {
-		t.Errorf("--no-show-signature is not after log in %q", got)
+		for _, setting := range []string{"protocol.allow=never", "core.fsmonitor=false", "log.showSignature=false"} {
+			if i := slices.Index(before, setting); i < 1 || before[i-1] != "-c" {
+				t.Errorf("-c %s is not before %s in %q", setting, list.subcommand, list.got)
+			}
+		}
+		for _, option := range list.own {
+			if !slices.Contains(after, option) {
+				t.Errorf("%s is not after %s in %q", option, list.subcommand, list.got)
+			}
+		}
+		if slices.Contains(list.got, "--ignore-missing") {
+			t.Errorf("--ignore-missing is in %q", list.got)
+		}
 	}
 }
 
@@ -142,7 +177,7 @@ func TestGitEnvironmentPassesNothingElseOfTheParent(t *testing.T) {
 		t.Setenv(name, "of-the-parent")
 	}
 	want := []string{"PATH=" + os.Getenv("PATH"), "LC_ALL=C", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
-		"GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1"}
+		"GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL="}
 	if got := gitEnvironment(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("%q, want %q", got, want)
 	}

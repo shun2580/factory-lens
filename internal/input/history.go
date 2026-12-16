@@ -17,7 +17,7 @@ import (
 // trailerKey is the trailer of a commit of the factory that names an improvement (the section on inputs).
 const trailerKey = "Improvement"
 
-// The limits on the git command: the time that it may run and the bytes of its standard output that are accepted. They are
+// The limits on git: the time that its commands may run together and the bytes of the standard output of each that are accepted. They are
 // variables only so that a test can shorten them.
 var (
 	gitTimeLimit = time.Minute
@@ -42,23 +42,33 @@ func (c *cappedOutput) Write(p []byte) (int, error) {
 	return c.held.Write(p)
 }
 
-// gitArguments is the whole list of arguments of the one git command. Only the directory of the repository differs from run
-// to run, and it is inside --git-dir=, so it is never read as an option. The settings hold git to the reading of the commits
-// whatever the configuration of the repository says: no pager, no replaced objects, no connection and no fetch, no file
-// system monitor, no signature checks and the usual separator of trailers.
-func gitArguments(gitDir string) []string {
+// gitCommonArguments is the head of the list of arguments of both git commands. Only the directory of the repository differs
+// from run to run, and it is inside --git-dir=, so it is never read as an option. The settings hold git to the reading of the
+// commits whatever the configuration of the repository says: no pager, no replaced objects, no connection and no fetch, no
+// file system monitor, no signature checks and the usual separator of trailers.
+func gitCommonArguments(gitDir string) []string {
 	return []string{"--no-pager", "--no-replace-objects",
 		"-c", "protocol.allow=never", "-c", "core.fsmonitor=false", "-c", "log.showSignature=false", "-c", "trailer.separators=:",
-		"--git-dir=" + gitDir,
-		"log", "--ignore-missing", "--no-show-signature", "--encoding=UTF-8",
-		"--format=%x1e%ct%x1f%(trailers:key=" + trailerKey + ",valueonly,unfold,separator=%x1f)", "HEAD", "--"}
+		"--git-dir=" + gitDir}
+}
+
+// gitHeadArguments is the whole list of arguments of the first git command, which tells whether HEAD names an object.
+func gitHeadArguments(gitDir string) []string {
+	return append(gitCommonArguments(gitDir), "rev-parse", "--verify", "--quiet", "HEAD")
+}
+
+// gitArguments is the whole list of arguments of the second git command, the reading of the history.
+func gitArguments(gitDir string) []string {
+	return append(gitCommonArguments(gitDir), "log", "--no-show-signature", "--encoding=UTF-8",
+		"--format=%x1e%ct%x1f%(trailers:key="+trailerKey+",valueonly,unfold,separator=%x1f)", "HEAD", "--")
 }
 
 // gitEnvironment is the whole environment of git. Of the parent only PATH is passed: no HOME and no other GIT_* variable.
-// The configuration of the system and of the user is not read.
+// The configuration of the system and of the user is not read, and the empty GIT_ALLOW_PROTOCOL allows no transport whatever
+// the configuration of the repository says.
 func gitEnvironment() []string {
 	return []string{"PATH=" + os.Getenv("PATH"), "LC_ALL=C", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
-		"GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1"}
+		"GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL="}
 }
 
 // standIns gives each improvement that has no recorded time the time of the last commit that has its trailer: the latest
@@ -86,7 +96,7 @@ func standIns(dir string, improvements []Improvement) error {
 
 // trailerTimes reads, for each value of the trailer, the latest commit time of the commits that have it. The directory has to
 // be a repository itself, with a .git in it or bare: git is told where it is, so that it never reads a repository that only
-// contains the directory.
+// contains the directory. A history with no commit gives no time. One time limit holds both git commands together.
 func trailerTimes(dir string) (map[string]time.Time, error) {
 	gitDir := filepath.Join(dir, ".git")
 	if _, err := os.Stat(gitDir); errors.Is(err, fs.ErrNotExist) {
@@ -95,8 +105,25 @@ func trailerTimes(dir string) (map[string]time.Time, error) {
 			return nil, &Refusal{File: dir, Reason: "is not a git repository"}
 		}
 	}
-	out, err := gitLog(dir, gitDir)
-	if err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), gitTimeLimit)
+	defer cancel()
+	unreadable := &Refusal{File: dir, Reason: "the git history cannot be read"}
+	var exit *exec.ExitError
+	// With --quiet, the status 1 of rev-parse says that HEAD names no object: the history has no commit.
+	_, err := runGit(ctx, gitHeadArguments(gitDir))
+	switch {
+	case errors.As(err, &exit) && exit.ExitCode() == 1:
+		return map[string]time.Time{}, nil
+	case errors.As(err, &exit):
+		return nil, unreadable
+	case err != nil:
+		return nil, err
+	}
+	out, err := runGit(ctx, gitArguments(gitDir))
+	switch {
+	case errors.As(err, &exit):
+		return nil, unreadable
+	case err != nil:
 		return nil, err
 	}
 	latest := map[string]time.Time{}
@@ -119,13 +146,12 @@ func trailerTimes(dir string) (map[string]time.Time, error) {
 	return latest, nil
 }
 
-// gitLog runs git and gives all of its standard output, or no part of it. A git that does not end in time or writes more than
-// the cap is a fault, as is a git that cannot be started; a git that ends with a failure is a refusal. Its standard input is
-// the null device, as no Stdin is set, and its standard error is discarded, as no Stderr is set.
-func gitLog(dir, gitDir string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), gitTimeLimit)
-	defer cancel()
-	command := exec.CommandContext(ctx, "git", gitArguments(gitDir)...)
+// runGit runs git once and gives all of its standard output, or no part of it. A git that does not end in time or writes more
+// than the cap is a fault, as is a git that cannot be started; a git that ends with a failure gives its *exec.ExitError, which
+// the caller reads. Its standard input is the null device, as no Stdin is set, and its standard error is discarded, as no
+// Stderr is set.
+func runGit(ctx context.Context, arguments []string) (string, error) {
+	command := exec.CommandContext(ctx, "git", arguments...)
 	command.Env = gitEnvironment()
 	command.WaitDelay = gitWaitDelay
 	out := &cappedOutput{cap: gitOutputCap}
@@ -139,7 +165,7 @@ func gitLog(dir, gitDir string) (string, error) {
 	case ctx.Err() != nil:
 		return "", fmt.Errorf("git did not finish within %s", gitTimeLimit)
 	case errors.As(err, &exit):
-		return "", &Refusal{File: dir, Reason: "the git history cannot be read"}
+		return "", exit
 	case err != nil:
 		return "", fmt.Errorf("git cannot be run: %w", err)
 	}
