@@ -66,6 +66,7 @@ var lists = []listRule{
 	{path: "tables.intervention_kinds.exception", key: wordKey("kind")},
 	{path: "tables.ci_rerun_passes.by_repository", key: wordKey("repository")},
 	{path: "tables.post_merge_fixes.rows", key: rowKey},
+	{path: "tasks.*.merge.post_merge.fixes", key: fixKey},
 	{path: "comparisons.improvements", key: improvementKey},
 	{path: "comparisons.improvements.*.before.tasks", key: taskKey("", "")},
 	{path: "comparisons.improvements.*.after.tasks", key: taskKey("", "")},
@@ -210,6 +211,14 @@ func rowKey(item any) string {
 		return method + "\x000" + name
 	}
 	return method + "\x001" + rank(marksOrder, category["mark"])
+}
+
+// fixKey orders the fixes of a merge: by the time that the fix started, an unknown time last, then by the address and the
+// source.
+func fixKey(item any) string {
+	url, _ := text(member(item, "url"))
+	source, _ := text(member(item, "source"))
+	return timePart(member(item, "started_at")) + "\x00" + url + "\x00" + source
 }
 
 // missingKeyOf orders the missing values as the description of the list in report.schema.json says: by task (repository,

@@ -123,6 +123,21 @@
 | 自動マージ | docs | 2 | 0 | 2 | 0 | 出さず(n\_below\_threshold) |
 | 人のマージ | docs | 8 | 0 | 8 | 1 | 12.5% |
 
+### マージしたタスクと修正
+
+| タスク | マージの方法 | 区分 | 区分の規則の commit | マージ後の状態 | 修正(着手) |
+| --- | --- | --- | --- | --- | --- |
+| [example/alpha#1](https://github.com/example/alpha/issues/1) | 人のマージ | docs | 0000000000000000000000000000000000000000 | 修正なし | - |
+| [example/alpha#2](https://github.com/example/alpha/issues/2) | 人のマージ | docs | 0000000000000000000000000000000000000000 | 修正あり | [fix\_task](https://github.com/example/alpha/issues/8) 2026-01-12 09:00:00 +09:00 |
+| [example/alpha#3](https://github.com/example/alpha/issues/3) | 人のマージ | docs | 0000000000000000000000000000000000000000 | 修正なし | - |
+| [example/alpha#4](https://github.com/example/alpha/issues/4) | 人のマージ | docs | 0000000000000000000000000000000000000000 | 修正なし | - |
+| [example/alpha#5](https://github.com/example/alpha/issues/5) | 自動マージ | docs | 0000000000000000000000000000000000000000 | 修正なし | - |
+| [example/alpha#6](https://github.com/example/alpha/issues/6) | 人のマージ | docs | 0000000000000000000000000000000000000000 | 修正なし | - |
+| [example/alpha#7](https://github.com/example/alpha/issues/7) | 人のマージ | docs | 0000000000000000000000000000000000000000 | 修正なし | - |
+| [example/alpha#8](https://github.com/example/alpha/issues/8) | 人のマージ | docs | 0000000000000000000000000000000000000000 | 修正なし | - |
+| [example/alpha#9](https://github.com/example/alpha/issues/9) | 人のマージ | docs | 0000000000000000000000000000000000000000 | 修正なし | - |
+| [example/alpha#10](https://github.com/example/alpha/issues/10) | 自動マージ | docs | 0000000000000000000000000000000000000000 | 修正なし | - |
+
 ## 改善の前後比較
 
 欠測 0 件・未分類 0 件・除外 0 件

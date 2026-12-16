@@ -171,8 +171,9 @@ var (
 	sourceLabels = map[string]string{
 		"recorded": "記録のとおり", "substitute": "代用(その改善 ID を持つ最後の commit の時刻)", "none": "時刻なし",
 	}
-	methodLabels = map[string]string{"auto": "自動マージ", "human": "人のマージ"}
-	markLabels   = map[string]string{"out_of_category": "区分外", "product_not_in_rules": "規則に無い製品"}
+	methodLabels    = map[string]string{"auto": "自動マージ", "human": "人のマージ"}
+	postMergeLabels = map[string]string{"observing": "観測中", "fixed": "修正あり", "not_fixed": "修正なし"}
+	markLabels      = map[string]string{"out_of_category": "区分外", "product_not_in_rules": "規則に無い製品"}
 )
 
 // label gives the words of a name of the schema. The schema holds every name to a list, so the name that is not in the map
@@ -256,6 +257,7 @@ func (r *renderer) report(root map[string]any) {
 	r.leadTime(obj(tables["lead_time"]))
 	r.reruns(obj(tables["ci_rerun_passes"]))
 	r.postMerge(obj(tables["post_merge_fixes"]))
+	r.merges(items(root["tasks"]))
 	r.comparisons(obj(root["comparisons"]))
 	r.events(items(root["events"]))
 	r.tasks(items(root["tasks"]))
@@ -510,6 +512,39 @@ func (r *renderer) postMerge(t map[string]any) {
 		}
 		r.table([]string{"マージの方法", "区分", "マージ済み", "観測中", "n(分母)", "修正あり", "割合"}, rows)
 	})
+}
+
+// merges writes the merge of each merged task, so that each count of the share of fixes after a merge can be followed to
+// its tasks and their fixes. Nothing is written when no task has a merge.
+func (r *renderer) merges(tasks []any) {
+	var rows [][]string
+	for _, e := range tasks {
+		task := obj(e)
+		m := obj(task["merge"])
+		if m == nil {
+			continue
+		}
+		after := obj(m["post_merge"])
+		state := cell(after["state"])
+		if name, ok := after["state"].(string); ok {
+			state = label(postMergeLabels, name)
+		}
+		var fixes []string
+		for _, f := range items(after["fixes"]) {
+			fix := obj(f)
+			fixes = append(fixes, fmt.Sprintf("[%s](%s) %s", escape(word(fix["source"])), linkTarget(word(fix["url"])), cell(fix["started_at"])))
+		}
+		list := strings.Join(fixes, "、")
+		if list == "" {
+			list = "-"
+		}
+		rows = append(rows, []string{cell(task["ref"]), label(methodLabels, word(m["method"])), cell(m["category"]), cell(m["rules_commit"]), state, list})
+	}
+	if rows == nil {
+		return
+	}
+	r.heading(3, "マージしたタスクと修正")
+	r.table([]string{"タスク", "マージの方法", "区分", "区分の規則の commit", "マージ後の状態", "修正(着手)"}, rows)
 }
 
 func (r *renderer) comparisons(t map[string]any) {

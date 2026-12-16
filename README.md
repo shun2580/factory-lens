@@ -7,8 +7,8 @@ Status: the command reads the four input files, checks them, and writes the repo
 the tasks that the specification leaves out (several pull requests, outside the period, spanning its start), lists the
 values that the records do not give, gives the lead times, and classifies the events with the manual ledger: the tables of
 the stages, of cause against detected stage, of the reviews that could not decide, of the kinds of the interventions and
-of the passes on a rerun. The share of fixes after a merge and the before and after comparisons are written as "not shown",
-with the reason `no_data`: they are not counted yet. The shape of the JSON is
+of the passes on a rerun. It gives the share of fixes after a merge for each merge method and category. The before and
+after comparisons are written as "not shown", with the reason `no_data`: they are not counted yet. The shape of the JSON is
 [schema/report.schema.json](schema/report.schema.json).
 
 ```

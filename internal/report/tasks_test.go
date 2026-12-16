@@ -28,6 +28,14 @@ func task(number int64, state string, created, ended input.Value, pulls int) inp
 	case "closed_unmerged":
 		t.ClosedAt = ended
 	}
+	of := map[string]string{"merged": "merged", "closed_unmerged": "closed", "open": "open"}[state]
+	for range pulls {
+		pull := input.PullRequest{State: known(of)}
+		if of == "merged" {
+			pull.Method, pull.Category, pull.RulesCommit = known("human"), known("docs"), known("0000000000000000000000000000000000000000")
+		}
+		t.Pulls = append(t.Pulls, pull)
+	}
 	return t
 }
 
@@ -243,7 +251,7 @@ func TestFrameWithTasksMatchesTheSchemaAndTheOrder(t *testing.T) {
 	for _, m := range parsed.Missing {
 		fields = append(fields, m.Field)
 	}
-	if got := strings.Join(fields, " "); got != "created_at merged_at created_at" {
+	if got := strings.Join(fields, " "); got != "created_at merge merged_at created_at" {
 		t.Errorf("the missing values are in the order %s", got)
 	}
 }
