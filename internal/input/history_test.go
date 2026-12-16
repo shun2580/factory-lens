@@ -74,8 +74,8 @@ func TestRecordedTimeNeedsABasis(t *testing.T) {
 }
 
 // TestHistoryThatCannotBeReadIsRefused holds that a directory that is not itself a repository stops the run when a stand-in
-// time is needed, also when a repository contains it, or whose HEAD names an object that git cannot read, and that it is not
-// read when no time is needed.
+// time is needed, also when a repository contains it, or whose HEAD names an object that git cannot read, or whose branch ref
+// git cannot read, and that it is not read when no time is needed.
 func TestHistoryThatCannotBeReadIsRefused(t *testing.T) {
 	outer := t.TempDir()
 	factoryHistory(t, outer)
@@ -92,8 +92,21 @@ func TestHistoryThatCannotBeReadIsRefused(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(missing, ".git", "HEAD"), []byte(strings.Repeat("1", 40)+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	// A ref of the branch that holds no object id, or nothing: HEAD then names no object, as in a history with no commit.
+	garbled, empty := t.TempDir(), t.TempDir()
+	for dir, content := range map[string][]byte{garbled: []byte("zz\n"), empty: nil} {
+		factoryHistory(t, dir)
+		ref := filepath.Join(dir, ".git", "refs", "heads", "main")
+		// The ref has to be a file of its own, not a line of packed-refs, or writing it would not be what is tried here.
+		if _, err := os.Stat(ref); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(ref, content, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for dir, want := range map[string]string{inner: "is not a git repository", broken: "the git history cannot be read",
-		missing: "the git history cannot be read"} {
+		missing: "the git history cannot be read", garbled: "the git history cannot be read", empty: "the git history cannot be read"} {
 		err := standIns(dir, unrecorded("IMP-2"))
 		if err == nil || !strings.HasSuffix(err.Error(), ": "+want) {
 			t.Errorf("%s: %v, want %q", dir, err, want)
@@ -134,7 +147,7 @@ func TestStandInTimeIsNotMovedByTheEnvironmentOfTheParent(t *testing.T) {
 	}
 }
 
-// TestGitArgumentsHoldTheSettingsOfTheRule holds the settings of the two lists of arguments of git: the ones of git itself
+// TestGitArgumentsHoldTheSettingsOfTheRule holds the settings of the three lists of arguments of git: the ones of git itself
 // before the subcommand, the ones of each subcommand after it.
 func TestGitArgumentsHoldTheSettingsOfTheRule(t *testing.T) {
 	for _, list := range []struct {
@@ -143,6 +156,7 @@ func TestGitArgumentsHoldTheSettingsOfTheRule(t *testing.T) {
 		own        []string
 	}{
 		{"rev-parse", gitHeadArguments("repository/.git"), []string{"--verify", "--quiet", "HEAD"}},
+		{"rev-list", gitNoCommitArguments("repository/.git"), []string{"--all", "--max-count=1"}},
 		{"log", gitArguments("repository/.git"), []string{"--no-show-signature"}},
 	} {
 		at := slices.Index(list.got, list.subcommand)

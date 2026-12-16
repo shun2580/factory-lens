@@ -42,7 +42,7 @@ func (c *cappedOutput) Write(p []byte) (int, error) {
 	return c.held.Write(p)
 }
 
-// gitCommonArguments is the head of the list of arguments of both git commands. Only the directory of the repository differs
+// gitCommonArguments is the head of the list of arguments of every git command. Only the directory of the repository differs
 // from run to run, and it is inside --git-dir=, so it is never read as an option. The settings hold git to the reading of the
 // commits whatever the configuration of the repository says: no pager, no replaced objects, no connection and no fetch, no
 // file system monitor, no signature checks and the usual separator of trailers.
@@ -57,7 +57,13 @@ func gitHeadArguments(gitDir string) []string {
 	return append(gitCommonArguments(gitDir), "rev-parse", "--verify", "--quiet", "HEAD")
 }
 
-// gitArguments is the whole list of arguments of the second git command, the reading of the history.
+// gitNoCommitArguments is the whole list of arguments of the second git command when HEAD names no object. It tells a history
+// with no commit from one that git cannot read.
+func gitNoCommitArguments(gitDir string) []string {
+	return append(gitCommonArguments(gitDir), "rev-list", "--all", "--max-count=1", "--")
+}
+
+// gitArguments is the whole list of arguments of the second git command when HEAD names an object, the reading of the history.
 func gitArguments(gitDir string) []string {
 	return append(gitCommonArguments(gitDir), "log", "--no-show-signature", "--encoding=UTF-8",
 		"--format=%x1e%ct%x1f%(trailers:key="+trailerKey+",valueonly,unfold,separator=%x1f)", "HEAD", "--")
@@ -96,7 +102,8 @@ func standIns(dir string, improvements []Improvement) error {
 
 // trailerTimes reads, for each value of the trailer, the latest commit time of the commits that have it. The directory has to
 // be a repository itself, with a .git in it or bare: git is told where it is, so that it never reads a repository that only
-// contains the directory. A history with no commit gives no time. One time limit holds both git commands together.
+// contains the directory. A history with no commit gives no time; a HEAD that names no object is not enough to tell that it
+// has none. One time limit holds both git commands together.
 func trailerTimes(dir string) (map[string]time.Time, error) {
 	gitDir := filepath.Join(dir, ".git")
 	if _, err := os.Stat(gitDir); errors.Is(err, fs.ErrNotExist) {
@@ -109,10 +116,18 @@ func trailerTimes(dir string) (map[string]time.Time, error) {
 	defer cancel()
 	unreadable := &Refusal{File: dir, Reason: "the git history cannot be read"}
 	var exit *exec.ExitError
-	// With --quiet, the status 1 of rev-parse says that HEAD names no object: the history has no commit.
+	// With --quiet, the status 1 of rev-parse says only that HEAD names no object. A branch whose ref git cannot read gives it
+	// too, so rev-list over all refs decides: only when it ends with status 0 is this a history with no commit.
 	_, err := runGit(ctx, gitHeadArguments(gitDir))
 	switch {
 	case errors.As(err, &exit) && exit.ExitCode() == 1:
+		_, err := runGit(ctx, gitNoCommitArguments(gitDir))
+		switch {
+		case errors.As(err, &exit):
+			return nil, unreadable
+		case err != nil:
+			return nil, err
+		}
 		return map[string]time.Time{}, nil
 	case errors.As(err, &exit):
 		return nil, unreadable
