@@ -88,6 +88,19 @@ type Escalation struct {
 	Tasks []string
 }
 
+// The words for where the time of effect of an improvement comes from.
+const (
+	SourceRecorded   = "recorded"   // effective_at, which has a basis
+	SourceSubstitute = "substitute" // the last commit of the factory history that has the trailer of the improvement
+	SourceNone       = "none"       // there is neither
+)
+
+// Improvement is one improvement record. Time is the time that it took effect, in UTC, from where Source says; it is empty
+// when Source is SourceNone.
+type Improvement struct {
+	ID, TargetStage, Time, Source string
+}
+
 // readValue reads an item that the checks have passed. A time is turned into UTC.
 func readValue(object map[string]any, name string) Value {
 	raw, present := object[name]

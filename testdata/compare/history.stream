@@ -1,0 +1,43 @@
+commit refs/heads/main
+committer Example <factory@example.com> 1768003200 +0000
+data 33
+chore: start the made-up factory
+
+commit refs/heads/main
+committer Example <factory@example.com> 1771372800 +0000
+data 58
+feat: first part of the second change
+
+Improvement: IMP-2
+
+commit refs/heads/main
+committer Example <factory@example.com> 1771545600 +0000
+data 57
+feat: last part of the second change
+
+Improvement: IMP-2
+
+commit refs/heads/main
+committer Example <factory@example.com> 1771718400 +0000
+data 38
+fix: third change
+
+Improvement: IMP-3
+
+commit refs/heads/main
+committer Example <factory@example.com> 1771977600 +0000
+data 84
+docs: note
+
+Improvement: IMP-4
+
+The line above is in the body and is not a trailer.
+
+commit refs/heads/side
+committer Example <factory@example.com> 1772064000 +0000
+data 37
+feat: not merged
+
+Improvement: IMP-4
+from refs/heads/main
+

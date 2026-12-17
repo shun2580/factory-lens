@@ -1,0 +1,27 @@
+# Made-up ledger: three of the eleven events that need a cause stage have no entry.
+schema_version: "1"
+entries:
+  - task: example/alpha#1
+    event_id: a1-review
+    cause_stage: task_description
+  - task: example/alpha#1
+    event_id: a1-test
+    cause_stage: task_description
+  - task: example/alpha#2
+    event_id: esc-1
+    cause_stage: task_description
+  - task: example/alpha#3
+    event_id: a3-instruction
+    cause_stage: task_description
+  - task: example/alpha#4
+    event_id: a4-review
+    cause_stage: agent_implementation
+  - task: example/alpha#6
+    event_id: a6-review
+    cause_stage: task_description
+  - task: example/alpha#9
+    event_id: a9-review
+    cause_stage: task_description
+  - task: example/alpha#9
+    event_id: esc-1
+    cause_stage: ai_review

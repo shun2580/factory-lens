@@ -589,28 +589,34 @@ func (r *renderer) improvement(m map[string]any) {
 	if word(comparison["status"]) == "not_shown" {
 		r.line("比較の表を出さなかった。理由: %s", reasonText(comparison["reason"]))
 		r.blank()
-		for _, side := range []struct{ key, title string }{{"before", "前の側のタスク"}, {"after", "後の側のタスク"}} {
-			r.line("**%s**", side.title)
-			r.blank()
-			for _, task := range items(obj(m[side.key])["tasks"]) {
-				r.line("- %s", cell(task))
+	} else {
+		var rows [][]string
+		for _, part := range []struct{ key, title string }{{"cause", "原因として"}, {"detected", "発覚として"}} {
+			for _, column := range []string{"review_rejection", "ci_failure", "escalation", "exception_intervention"} {
+				before := obj(obj(obj(comparison["before"])[part.key])[column])
+				after := obj(obj(obj(comparison["after"])[part.key])[column])
+				if before == nil || after == nil {
+					continue
+				}
+				rows = append(rows, []string{part.title + ": " + columnLabels[column], valuePerTask(before), valuePerTask(after)})
 			}
-			r.blank()
 		}
-		return
+		r.table([]string{"対象工程の件数", "前(件数・1 タスクあたり)", "後(件数・1 タスクあたり)"}, rows)
 	}
-	var rows [][]string
-	for _, part := range []struct{ key, title string }{{"cause", "原因として"}, {"detected", "発覚として"}} {
-		for _, column := range []string{"review_rejection", "ci_failure", "escalation", "exception_intervention"} {
-			before := obj(obj(obj(comparison["before"])[part.key])[column])
-			after := obj(obj(obj(comparison["after"])[part.key])[column])
-			if before == nil || after == nil {
-				continue
-			}
-			rows = append(rows, []string{part.title + ": " + columnLabels[column], valuePerTask(before), valuePerTask(after)})
+	// The tasks of both sides and the spanning ones are listed whether the values are given or not, so that each count can be
+	// followed to its tasks.
+	for _, part := range []struct{ key, title string }{{"before", "前の側のタスク"}, {"after", "後の側のタスク"}, {"spanning", "またぎのタスク"}} {
+		r.line("**%s**", part.title)
+		r.blank()
+		tasks := items(obj(m[part.key])["tasks"])
+		if len(tasks) == 0 {
+			r.line("なし")
 		}
+		for _, task := range tasks {
+			r.line("- %s", cell(task))
+		}
+		r.blank()
 	}
-	r.table([]string{"対象工程の件数", "前(件数・1 タスクあたり)", "後(件数・1 タスクあたり)"}, rows)
 }
 
 func valuePerTask(v map[string]any) string {

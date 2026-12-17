@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -27,6 +28,10 @@ type workspace struct {
 func newWorkspace(t *testing.T) *workspace {
 	t.Helper()
 	dir := t.TempDir()
+	// The factory history of the run: a git repository with no commit, as one made-up improvement has no recorded time.
+	if out, err := exec.Command("git", "init", "-q", dir).CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v: %s", err, out)
+	}
 	for _, name := range []string{"measurement.json", "ledger.yaml", "escalations.yaml", "improvements.yaml"} {
 		data, err := os.ReadFile(filepath.Join(fixtures, name))
 		if err != nil {

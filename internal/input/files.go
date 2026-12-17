@@ -410,7 +410,8 @@ func (c checker) improvements(document any, loaded *Loaded) error {
 			return c.refuse(join(where, "id"), "the improvement id %s is already used at improvements[%d]", id, first)
 		}
 		seen[id] = len(seen)
-		if _, err := c.enum(improvement, where, "target_stage", false, causeStages...); err != nil {
+		stage, err := c.enum(improvement, where, "target_stage", false, causeStages...)
+		if err != nil {
 			return err
 		}
 		// effective_at and its basis must be written, and may be empty: then the report uses the time of the last
@@ -424,11 +425,18 @@ func (c checker) improvements(document any, loaded *Loaded) error {
 				return c.refuse(join(where, name), "must be a text, which may be empty")
 			}
 		}
+		read := Improvement{ID: id, TargetStage: stage, Source: SourceNone}
 		if text := improvement["effective_at"].(string); text != "" {
-			if _, err := timeutil.Parse(text); err != nil {
+			utc, err := timeutil.UTC(text)
+			if err != nil {
 				return c.refuse(join(where, "effective_at"), "%v", err)
 			}
+			// A time with no basis is not used: the last commit with the trailer of the improvement stands in (standIns).
+			if basis := strings.TrimSpace(improvement["basis"].(string)); basis != "" && !unknown(basis) {
+				read.Time, read.Source = utc, SourceRecorded
+			}
 		}
+		loaded.Improvements = append(loaded.Improvements, read)
 		return nil
 	})
 }
