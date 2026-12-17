@@ -200,12 +200,14 @@ func (c checker) pullRequest(pull map[string]any, where string) error {
 	if err != nil {
 		return err
 	}
-	// A pull request has exactly one category, or one of the two marks (the section on the method of a merge).
+	// A pull request has exactly one category, or one of the two marks (the section on the method of a merge). The one
+	// category may be "?" or "不明": the measurement script could not tell it, and it is read as a missing value (the section
+	// on the inputs). An empty text is no category and stops the run, as no category and two categories do.
 	if len(categories) != 1 {
 		return c.refuse(join(where, "categories"), "a pull request must have exactly one category, and this one has %d", len(categories))
 	}
-	if text, ok := categories[0].(string); !ok || text == "" || unknown(text) {
-		return c.refuse(at(join(where, "categories"), 0), "must be a non-empty text that is known")
+	if text, ok := categories[0].(string); !ok || text == "" {
+		return c.refuse(at(join(where, "categories"), 0), "must be a non-empty text")
 	}
 	if _, err := c.text(pull, where, "rules_commit", true); err != nil {
 		return err
@@ -232,8 +234,13 @@ func readPullRequest(pull map[string]any) PullRequest {
 		return read
 	}
 	read.Method, read.RulesCommit = readValue(pull, "merge_method"), readValue(pull, "rules_commit")
-	// The checks have passed: there is exactly one category, a text that is known, and each fix is an object.
-	read.Category = Value{Present: true, Text: pull["categories"].([]any)[0].(string)}
+	// The checks have passed: there is exactly one category, a non-empty text, and each fix is an object. A category is a
+	// name, so it is not turned into a time as readValue would turn a text that reads as one.
+	name := pull["categories"].([]any)[0].(string)
+	read.Category = Value{Present: true, Text: name}
+	if unknown(name) {
+		read.Category = Value{Present: true, Unknown: true}
+	}
 	for _, item := range pull["post_merge_fixes"].([]any) {
 		fix := item.(map[string]any)
 		read.Fixes = append(read.Fixes, Fix{Source: readValue(fix, "source"), StartedAt: readValue(fix, "started_at"), URL: readValue(fix, "url")})

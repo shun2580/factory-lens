@@ -1,0 +1,6 @@
+# The manual classification ledger of made-up records: the one review rejection.
+schema_version: "1"
+entries:
+  - task: example/alpha#1
+    event_id: rv-a1
+    cause_stage: ci
