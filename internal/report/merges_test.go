@@ -245,3 +245,33 @@ func TestFixesOutOfOrderAreRefused(t *testing.T) {
 		t.Error("two fixes out of order are accepted")
 	}
 }
+
+// TestAMergeWithACategoryThatIsNotKnownHasNoMerge: the schema has no missing form for a category, so the task has no merge,
+// as a task whose method is not known has none, and is in no row; no table counts the entry in its gaps.
+func TestAMergeWithACategoryThatIsNotKnownHasNoMerge(t *testing.T) {
+	noCategory := mergedBy(1, merged, "human", "docs", fixAt("?"))
+	noCategory.Pulls[0].Category, noCategory.Pulls[0].RulesCommit = unknown, unknown
+	neither := mergedBy(2, merged, "human", "docs")
+	neither.Pulls[0].Method, neither.Pulls[0].Category = unknown, unknown
+	a := countedMerges(noCategory, neither, mergedBy(3, merged, "human", "docs"))
+	var entries []string
+	for _, m := range a.missing {
+		entries = append(entries, fmt.Sprintf("%d %s %s", m.Task.(taskRef).IssueNumber, m.Field, m.Reason))
+	}
+	want := []string{"1 categories unknown_value", "2 merge_method unknown_value"}
+	if !reflect.DeepEqual(entries, want) {
+		t.Errorf("missing %v, want %v", entries, want)
+	}
+	for _, i := range []int{0, 1} {
+		if a.tasks[i].Merge != nil {
+			t.Errorf("task %d has a merge: %+v", a.tasks[i].Ref.IssueNumber, a.tasks[i].Merge)
+		}
+	}
+	wantRows := []string{"human docs merged 1 observing 0 n 1 fixed 0 ratio n_below_threshold"}
+	if got := rowsOf(t, a.postMergeTable(5)); !reflect.DeepEqual(got, wantRows) {
+		t.Errorf("rows %v, want %v", got, wantRows)
+	}
+	if g := a.gapsOf("post_merge_fixes"); g.Missing != 0 {
+		t.Errorf("gaps %+v", g)
+	}
+}

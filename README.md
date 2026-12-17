@@ -8,7 +8,8 @@ the tasks that the specification leaves out (several pull requests, outside the 
 label of a task made to verify the factory, when `-verification-label` names it), lists the
 values that the records do not give, gives the lead times, and classifies the events with the manual ledger: the tables of
 the stages, of cause against detected stage, of the reviews that could not decide, of the kinds of the interventions and
-of the passes on a rerun. It gives the share of fixes after a merge for each merge method and category, and, for each
+of the passes on a rerun. It gives the share of fixes after a merge for each merge method and category (a pull request
+whose category the measurement writes as `?` or `不明` gives its task no merge, which is listed as a missing value), and, for each
 improvement record, the tasks before and after the time that the improvement took effect, with the counts of its target
 stage. The shape of the JSON is [schema/report.schema.json](schema/report.schema.json).
 

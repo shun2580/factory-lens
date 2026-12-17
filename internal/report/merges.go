@@ -111,7 +111,9 @@ func postMergeState(mergedAt input.Value, fixes []input.Fix, observed time.Time)
 
 // mergeOf reads the merge of a merged task of the list of tasks. A task that is read has one pull request at the most.
 // The merge is nil, and one value of the missing list says why, when there is no merged pull request to read or when the
-// method is not known: the schema has no missing form for the method.
+// method or the category is not known: the schema has no missing form for either. The method is looked at first, and
+// nothing else of the merge is read then: the measurement script cannot tell the category of a merge whose method it
+// does not know.
 func mergeOf(t input.Task, observed time.Time, note func(source, field, reason string)) *merge {
 	if len(t.Pulls) == 0 || (t.Pulls[0].State.Known() && t.Pulls[0].State.Text != "merged") {
 		note("merge", "merge", reasonNoRecord)
@@ -124,6 +126,10 @@ func mergeOf(t input.Task, observed time.Time, note func(source, field, reason s
 	}
 	if !pull.Method.Known() {
 		note("merge", "merge_method", reasonUnknownValue)
+		return nil
+	}
+	if !pull.Category.Known() {
+		note("merge", "categories", reasonUnknownValue)
 		return nil
 	}
 	if !pull.RulesCommit.Known() {
