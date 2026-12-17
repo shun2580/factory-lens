@@ -1,0 +1,264 @@
+{
+ "schema_version": "1",
+ "counting_rules_version": "example-rules-1",
+ "factory_commit": "0123456789abcdef0123456789abcdef01234567",
+ "tool_digests": {
+  "gate-tool": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ "tasks": [
+  {
+   "repository": "example/alpha",
+   "issue_number": 1,
+   "url": "https://github.com/example/alpha/issues/1",
+   "labels": [],
+   "created_at": "2026-01-02T00:00:00Z",
+   "state": "merged",
+   "merged_at": "2026-01-03T00:00:00Z",
+   "pull_requests": [
+    {
+     "number": 10,
+     "state": "merged",
+     "merge_method": "auto",
+     "categories": [
+      "docs"
+     ],
+     "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+     "post_merge_fixes": []
+    }
+   ],
+   "human_interventions": [],
+   "off_github_interventions": [
+    {
+     "event_id": "t1-terminal",
+     "kind": "additional_instruction",
+     "time": "2026-01-02T01:00:00Z"
+    }
+   ],
+   "ai_reviews": [
+    {
+     "event_id": "t1-review",
+     "verdict": "rejection",
+     "time": "2026-01-02T02:00:00Z"
+    }
+   ],
+   "ci_runs": [
+    {
+     "event_id": "t1-ci",
+     "check": "build",
+     "commit": "1111111111111111111111111111111111111111",
+     "role": "ci",
+     "result": "failure",
+     "time": "2026-01-02T03:00:00Z"
+    }
+   ]
+  },
+  {
+   "repository": "example/alpha",
+   "issue_number": 2,
+   "url": "https://github.com/example/alpha/issues/2",
+   "labels": [
+    "bug",
+    "factory-trial"
+   ],
+   "created_at": "2026-01-02T00:00:00Z",
+   "state": "merged",
+   "merged_at": "2026-01-03T00:00:00Z",
+   "pull_requests": [
+    {
+     "number": 20,
+     "state": "merged",
+     "merge_method": "auto",
+     "categories": [
+      "docs"
+     ],
+     "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+     "post_merge_fixes": []
+    }
+   ],
+   "human_interventions": [],
+   "off_github_interventions": [
+    {
+     "event_id": "t2-terminal",
+     "kind": "additional_instruction",
+     "time": "2026-01-02T01:00:00Z"
+    }
+   ],
+   "ai_reviews": [
+    {
+     "event_id": "t2-review",
+     "verdict": "rejection",
+     "time": "2026-01-02T02:00:00Z"
+    }
+   ],
+   "ci_runs": [
+    {
+     "event_id": "t2-ci",
+     "check": "build",
+     "commit": "1111111111111111111111111111111111111111",
+     "role": "ci",
+     "result": "failure",
+     "time": "2026-01-02T03:00:00Z"
+    }
+   ]
+  },
+  {
+   "repository": "example/alpha",
+   "issue_number": 3,
+   "url": "https://github.com/example/alpha/issues/3",
+   "labels": [
+    "factory-trial"
+   ],
+   "created_at": "2026-01-02T00:00:00Z",
+   "state": "merged",
+   "merged_at": "2026-01-03T00:00:00Z",
+   "pull_requests": [
+    {
+     "number": 30,
+     "state": "merged",
+     "merge_method": "auto",
+     "categories": [
+      "docs"
+     ],
+     "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+     "post_merge_fixes": []
+    },
+    {
+     "number": 31,
+     "state": "merged",
+     "merge_method": "auto",
+     "categories": [
+      "docs"
+     ],
+     "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+     "post_merge_fixes": []
+    }
+   ],
+   "human_interventions": [],
+   "off_github_interventions": [],
+   "ai_reviews": [],
+   "ci_runs": []
+  },
+  {
+   "repository": "example/alpha",
+   "issue_number": 4,
+   "url": "https://github.com/example/alpha/issues/4",
+   "labels": [
+    "factory-trial"
+   ],
+   "created_at": "2025-12-01T00:00:00Z",
+   "state": "merged",
+   "merged_at": "2025-12-02T00:00:00Z",
+   "pull_requests": [
+    {
+     "number": 40,
+     "state": "merged",
+     "merge_method": "auto",
+     "categories": [
+      "docs"
+     ],
+     "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+     "post_merge_fixes": []
+    }
+   ],
+   "human_interventions": [],
+   "off_github_interventions": [],
+   "ai_reviews": [],
+   "ci_runs": []
+  },
+  {
+   "repository": "example/alpha",
+   "issue_number": 5,
+   "url": "https://github.com/example/alpha/issues/5",
+   "labels": [],
+   "created_at": "2026-01-02T00:00:00Z",
+   "state": "merged",
+   "merged_at": "2026-01-03T00:00:00Z",
+   "pull_requests": [
+    {
+     "number": 50,
+     "state": "merged",
+     "merge_method": "auto",
+     "categories": [
+      "docs"
+     ],
+     "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+     "post_merge_fixes": []
+    },
+    {
+     "number": 51,
+     "state": "merged",
+     "merge_method": "auto",
+     "categories": [
+      "docs"
+     ],
+     "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+     "post_merge_fixes": []
+    }
+   ],
+   "human_interventions": [],
+   "off_github_interventions": [],
+   "ai_reviews": [],
+   "ci_runs": []
+  },
+  {
+   "repository": "example/alpha",
+   "issue_number": 6,
+   "url": "https://github.com/example/alpha/issues/6",
+   "labels": [
+    "Factory-Trial",
+    "factory-trial-notes",
+    "trial"
+   ],
+   "created_at": "2026-01-02T00:00:00Z",
+   "state": "merged",
+   "merged_at": "2026-01-04T00:00:00Z",
+   "pull_requests": [
+    {
+     "number": 60,
+     "state": "merged",
+     "merge_method": "auto",
+     "categories": [
+      "docs"
+     ],
+     "rules_commit": "fedcba9876543210fedcba9876543210fedcba98",
+     "post_merge_fixes": []
+    }
+   ],
+   "human_interventions": [],
+   "off_github_interventions": [],
+   "ai_reviews": [],
+   "ci_runs": []
+  },
+  {
+   "repository": "example/alpha",
+   "issue_number": 7,
+   "url": "https://github.com/example/alpha/issues/7",
+   "labels": [
+    "verification"
+   ],
+   "created_at": "2026-01-02T00:00:00Z",
+   "state": "closed_unmerged",
+   "closed_at": "2026-01-02T12:00:00Z",
+   "pull_requests": [],
+   "human_interventions": [],
+   "off_github_interventions": [],
+   "ai_reviews": [],
+   "ci_runs": []
+  },
+  {
+   "repository": "example/alpha",
+   "issue_number": 8,
+   "url": "https://github.com/example/alpha/issues/8",
+   "labels": [
+    "factory-trial"
+   ],
+   "created_at": "2026-01-02T00:00:00Z",
+   "state": "?",
+   "pull_requests": [],
+   "human_interventions": [],
+   "off_github_interventions": [],
+   "ai_reviews": [],
+   "ci_runs": []
+  }
+ ]
+}

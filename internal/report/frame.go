@@ -30,6 +30,7 @@ type Conditions struct {
 	UnclassifiedRatioThreshold            float64
 	MinTasksPerSide                       int
 	PeriodStart, ObservedAsOf             string // RFC 3339 in UTC, written with Z
+	VerificationLabel                     string // empty: no task is left out for a label
 }
 
 type versioned struct {
@@ -124,7 +125,7 @@ func Frame(c Conditions) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := analyze(c.Tasks, start)
+	a := analyze(c.Tasks, start, c.VerificationLabel)
 	observed, err := time.Parse(time.RFC3339, c.ObservedAsOf)
 	if err != nil {
 		return nil, err
