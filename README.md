@@ -4,7 +4,8 @@ A command line tool, written in Go, that reads the records of a software factory
 next, from measured values and a manual classification. The specification (in Japanese) is [docs/spec.md](docs/spec.md).
 
 Status: the command reads the four input files, checks them, and writes the report as JSON and as Markdown. It leaves out
-the tasks that the specification leaves out (several pull requests, outside the period, spanning its start), lists the
+the tasks that the specification leaves out (several pull requests, outside the period, spanning its start, and the
+label of a task made to verify the factory, when `-verification-label` names it), lists the
 values that the records do not give, gives the lead times, and classifies the events with the manual ledger: the tables of
 the stages, of cause against detected stage, of the reviews that could not decide, of the kinds of the interventions and
 of the passes on a rerun. It gives the share of fixes after a merge for each merge method and category, and, for each
@@ -22,6 +23,10 @@ go run ./cmd/factory-lens \
   -period-start 2026-01-01T09:00:00+09:00 -observed-as-of 2026-03-31T00:00:00Z \
   -json report.json -markdown report.md
 ```
+
+`-verification-label <name>` leaves out the tasks that carry the label of that name, written exactly as in the
+measurement, with the reason `verification_label`. It has no default: without it no task is left out for a label. The
+report does not record the name that was given, so keep the command line to make the same report again.
 
 Exit status: 0 the report is written; 1 an input is refused (one line on standard error says which file, where in it and
 why, and nothing is written); 2 the command line is wrong; 3 a fault of the command.

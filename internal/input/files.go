@@ -86,9 +86,11 @@ func (c checker) task(task map[string]any, where string, index taskIndex) (Task,
 		return read, err
 	}
 	for i, label := range labels {
-		if text, ok := label.(string); !ok || text == "" {
+		text, ok := label.(string)
+		if !ok || text == "" {
 			return read, c.refuse(at(join(where, "labels"), i), "must be a non-empty text")
 		}
+		read.Labels = append(read.Labels, text)
 	}
 	if err := c.time(task, where, "created_at", true); err != nil {
 		return read, err

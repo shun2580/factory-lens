@@ -2,7 +2,8 @@
 // and as Markdown. The specification is docs/spec.md.
 //
 // This version reads the four input files and checks them, and writes the report: the conditions of the run, the tasks that
-// are left out of the report (several pull requests, outside the period, spanning its start), the values that the records do
+// are left out of the report (several pull requests, outside the period, spanning its start, and, when
+// -verification-label names one, the label of a task made to verify the factory), the values that the records do
 // not give, the lead times, the events with their cause stage from the manual ledger, the tables of the stages, the kinds of
 // the interventions and the passes on a rerun, the share of fixes after a merge, and the tasks before and after each
 // improvement. The git history of the factory is read, with the git command, for an improvement that has no recorded time.
@@ -49,6 +50,7 @@ type options struct {
 	paths                     input.Paths
 	jsonOut, markdownOut      string
 	periodStart, observedAsOf string
+	verificationLabel         string
 	unclassifiedThreshold     float64
 	minTasksPerSide           int
 }
@@ -69,6 +71,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 	flags.StringVar(&o.markdownOut, "markdown", "", "`file` to write the Markdown report to (required)")
 	flags.Float64Var(&o.unclassifiedThreshold, "unclassified-threshold", 0.2, "share of unclassified events above which no ratio is shown, from 0 to 1")
 	flags.IntVar(&o.minTasksPerSide, "min-tasks-per-side", 5, "fewest tasks on each side of a before and after comparison, 1 or more")
+	// No default: without the option no task is left out for a label. An empty name is refused, so that a variable that is
+	// not set does not pass for a run with no label.
+	flags.Func("verification-label", "`name` of the label of a task made to verify the factory, to leave such tasks out", func(name string) error {
+		if name == "" {
+			return errors.New("the name of the label is empty")
+		}
+		o.verificationLabel = name
+		return nil
+	})
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			// -h is not a refusal: the list of options is what it asks for.
@@ -131,7 +142,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		Escalations:                loaded.Escalations,
 		Improvements:               loaded.Improvements,
 		UnclassifiedRatioThreshold: o.unclassifiedThreshold, MinTasksPerSide: o.minTasksPerSide,
-		PeriodStart: periodStart, ObservedAsOf: observedAsOf,
+		PeriodStart: periodStart, ObservedAsOf: observedAsOf, VerificationLabel: o.verificationLabel,
 	})
 	if err != nil {
 		return fault(stderr, "the report could not be made: %v", err)

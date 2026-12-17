@@ -14,7 +14,7 @@ import (
 
 // counted reads the tasks and their events as Frame does.
 func counted(tasks []input.Task, ledger []input.LedgerEntry, records []input.Escalation) analysis {
-	a := analyze(tasks, start)
+	a := analyze(tasks, start, "")
 	a.countEvents(ledger, records, start)
 	return a
 }

@@ -12,6 +12,7 @@ import (
 // The words of the schema that this file writes.
 const (
 	reasonMultiplePullRequests = "multiple_pull_requests"
+	reasonVerificationLabel    = "verification_label"
 	reasonOutsidePeriod        = "outside_period"
 	reasonSpansPeriodStart     = "spans_period_start"
 	reasonUnknownValue         = "unknown_value"
@@ -155,14 +156,20 @@ func periodReason(t input.Task, start time.Time) string {
 }
 
 // analyze leaves out the tasks that the specification leaves out and reads the rest. A task that is left out is in the
-// exclusions with one reason: the period comes first, because a task that is not in the period is not a task of the
-// measurement, and a task of the period that has several pull requests is then left out for that.
-func analyze(tasks []input.Task, start time.Time) analysis {
+// exclusions with one reason. The period comes first, because a task that is not in the period is not a task of the
+// measurement. The label of a task made to verify the factory comes next, for the same reason: such a task is not work of
+// the measurement, whatever else holds of it. A task that is left out after that broke the premise of one pull request.
+// verificationLabel is the name of that label, compared as it is written; when it is empty no task is left out for a label
+// (the measurement holds no empty label).
+func analyze(tasks []input.Task, start time.Time, verificationLabel string) analysis {
 	var a analysis
 	var seconds []int64
 	for _, t := range tasks {
 		ref := refOf(t)
 		reason := periodReason(t, start)
+		if reason == "" && slices.Contains(t.Labels, verificationLabel) {
+			reason = reasonVerificationLabel
+		}
 		if reason == "" && t.PullRequests > 1 {
 			reason = reasonMultiplePullRequests
 		}

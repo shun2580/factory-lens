@@ -12,13 +12,14 @@ type Value struct {
 // Known says that the item is there and gives a value.
 func (v Value) Known() bool { return v.Present && !v.Unknown }
 
-// Task is what the report reads of a task of the measurement: its name, its address, its state, its times, its pull
-// requests and its events.
+// Task is what the report reads of a task of the measurement: its name, its address, its labels, its state, its times,
+// its pull requests and its events.
 type Task struct {
 	Repository   string
 	IssueNumber  int64
 	URL          Value
-	State        Value // merged, closed_unmerged or open
+	Labels       []string // the names of the labels of the issue, as the measurement writes them
+	State        Value    // merged, closed_unmerged or open
 	CreatedAt    Value
 	MergedAt     Value
 	ClosedAt     Value

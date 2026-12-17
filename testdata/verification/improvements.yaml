@@ -1,0 +1,6 @@
+schema_version: "1"
+improvements:
+  - id: IMP-1
+    target_stage: task_description
+    effective_at: "2026-01-01T12:00:00Z"
+    basis: made-up record of the installation

@@ -1,0 +1,26 @@
+schema_version: "1"
+entries:
+  - task: example/alpha#1
+    event_id: t1-terminal
+    cause_stage: task_description
+  - task: example/alpha#1
+    event_id: t1-review
+    cause_stage: agent_implementation
+  - task: example/alpha#1
+    event_id: t1-ci
+    cause_stage: ci
+  - task: example/alpha#2
+    event_id: t2-terminal
+    cause_stage: task_description
+  - task: example/alpha#2
+    event_id: t2-review
+    cause_stage: agent_implementation
+  - task: example/alpha#2
+    event_id: t2-ci
+    cause_stage: ci
+  - task: example/alpha#1
+    event_id: esc-1
+    cause_stage: task_description
+  - task: example/alpha#2
+    event_id: esc-1
+    cause_stage: task_description

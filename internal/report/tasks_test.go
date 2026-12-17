@@ -77,7 +77,7 @@ func TestPeriodRuleOfTheSpecification(t *testing.T) {
 // list holds it.
 func TestTaskStartedBeforeWhoseEndIsNotKnownIsLeftOutAndNotMissing(t *testing.T) {
 	odd := task(1, "merged", known("2025-12-30T00:00:00Z"), unknown, 1)
-	a := analyze([]input.Task{odd}, start)
+	a := analyze([]input.Task{odd}, start, "")
 	if len(a.exclusions) != 1 || a.exclusions[0].Reason != reasonSpansPeriodStart {
 		t.Fatalf("exclusions %+v, want the task left out as spanning the start", a.exclusions)
 	}
@@ -94,7 +94,7 @@ func TestTaskStartedBeforeWhoseEndIsNotKnownIsLeftOutAndNotMissing(t *testing.T)
 func TestTaskStartedBeforeWhoseStateIsNotKnownIsLeftOutAndNotMissing(t *testing.T) {
 	odd := task(1, "merged", known("2025-12-30T00:00:00Z"), known("2026-01-02T00:00:00Z"), 1)
 	odd.State = unknown
-	a := analyze([]input.Task{odd}, start)
+	a := analyze([]input.Task{odd}, start, "")
 	if len(a.exclusions) != 1 || a.exclusions[0].Reason != reasonSpansPeriodStart {
 		t.Fatalf("exclusions %+v, want the task left out as spanning the start", a.exclusions)
 	}
@@ -110,7 +110,7 @@ func TestReasonsAreGivenOnceAndThePeriodComesFirst(t *testing.T) {
 		task(3, "merged", known("2026-01-02T00:00:00Z"), known("2026-01-03T00:00:00Z"), 1),
 		task(4, "open", known("2026-01-02T00:00:00Z"), absent, 0), // no pull request is not an exclusion
 	}
-	a := analyze(tasks, start)
+	a := analyze(tasks, start, "")
 	got := map[int64]string{}
 	for _, e := range a.exclusions {
 		got[e.Task.IssueNumber] = e.Reason
@@ -130,7 +130,7 @@ func TestMissingValuesAreNotZeros(t *testing.T) {
 		task(2, "merged", known("2026-01-02T00:00:00Z"), unknown, 1),
 		task(3, "merged", known("2026-01-02T00:00:00Z"), known("2026-01-02T00:00:00Z"), 1), // a lead time of 0 is a value
 	}
-	a := analyze(tasks, start)
+	a := analyze(tasks, start, "")
 	if len(a.leadTime.Tasks) != 3 {
 		t.Fatalf("%d lead times", len(a.leadTime.Tasks))
 	}
@@ -176,7 +176,7 @@ func TestMedianIsTheMiddleOrTheMeanOfTheTwoInTheMiddle(t *testing.T) {
 func TestTaskWhoseStateIsNotKnownIsOnlyInTheMissingList(t *testing.T) {
 	odd := task(1, "merged", known("2026-01-02T00:00:00Z"), known("2026-01-03T00:00:00Z"), 1)
 	odd.State = unknown
-	a := analyze([]input.Task{odd}, start)
+	a := analyze([]input.Task{odd}, start, "")
 	if len(a.tasks) != 0 || len(a.exclusions) != 0 || len(a.leadTime.Tasks) != 0 {
 		t.Fatalf("the task is in a list: %+v", a)
 	}

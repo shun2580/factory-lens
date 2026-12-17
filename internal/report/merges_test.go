@@ -57,7 +57,7 @@ func rowsOf(t *testing.T, table any) []string {
 }
 
 func countedMerges(tasks ...input.Task) analysis {
-	a := analyze(tasks, start)
+	a := analyze(tasks, start, "")
 	at, err := time.Parse(time.RFC3339, observed)
 	if err != nil {
 		panic(err)
